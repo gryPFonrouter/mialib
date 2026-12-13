@@ -1,0 +1,205 @@
+# Guida a `mialib` (C e Python)
+
+Le due librerie raccolgono le mie funzioni principali dai 116 programmi del progetto "Librerie".
+Nomi, stile e commenti sono quelli originali. Le copie ripetute sono fuse in una.
+Ogni libreria è divisa in sotto-librerie (sezione 1); un file "ombrello" le riunisce tutte.
+Dove ho dovuto generalizzare c'è la dicitura **GENERALIZZATA** (vedi sezione 5).
+
+I nomi dei file di origine sono abbinamenti **non verificati** (i documenti non riportano il nome del file).
+
+## Installazione
+
+**Python** (da qualsiasi dispositivo con Internet):
+
+```bash
+pip install mialib-grypfonrouter            # base: numpy + matplotlib
+pip install "mialib-grypfonrouter[all]"     # con scipy e opencv
+```
+
+Poi `import mialib as m`. Solo la sotto-libreria `errori` richiede anche il tuo `my_lib_santanastasio.py` nella cartella dei programmi: non è su PyPI.
+
+**C** (header-only):
+
+```bash
+git clone https://github.com/gryPFonrouter/mialib.git && cd mialib && sudo make install
+```
+
+Poi `#include <mialib/mialib.h>` e compila con `gcc -std=c11 prog.c -o prog -lm`. Senza installare: `gcc -std=c11 -I mialib/include prog.c -o prog -lm`.
+
+## 1. Come si usano
+
+| | C | Python |
+|---|---|---|
+| Cartella | `include/mialib/` (header-only) | `mialib/` (pacchetto) |
+| Tutto | `#include <mialib/mialib.h>` | `import mialib as m` |
+| Una parte sola | `#include <mialib/integratori.h>` | `from mialib.termo import propaga` |
+| Compilare | `gcc -std=c11 -Iinclude prog.c -o prog -lm` | niente (cartella `mialib/` accanto ai programmi) |
+| Dipendenze | solo libreria standard | `my_lib_santanastasio.py` (la tua, nella stessa cartella), numpy, matplotlib; scipy (`fit`, `fit_cost`); opencv (solo pixel art) |
+
+### Sotto-librerie
+
+| C (`include/mialib/`) | Contenuto |
+|---|---|
+| `comune.h` | macro di compatibilità e include standard (inclusa da tutti) |
+| `array.h` | `media`, `ordina`, `stampa` |
+| `vettori.h` | `struct vec`, `xvec`, `ovec` |
+| `fourier.h` | `trsf` |
+| `integratori.h` | `EC`, `E`, `VER`, `RK4` |
+| `rng.h` | `rng_t`, `splitmix64`, `rimescola`, ecc. |
+| `terminale.h` | `ask_*`, ANSI, Ctrl+C, `ora_secondi` |
+| `life.h` | Game of Life 2D |
+| `percolazione.h` | `nu_teorico`, `pc_teorico`, fit; con `MIALIB_PERCOLAZIONE` anche i tre algoritmi (include `rng.h`) |
+| `reticolo.h` | solo con `MIALIB_RETICOLO` |
+| `mialib.h` | ombrello: include tutte le precedenti |
+
+| Python (`mialib/`) | Contenuto |
+|---|---|
+| `errori.py` | `stampa`, `cifre`, `fit`, `fit_cost`, `grafico_residui` (richiede `my_lib_santanastasio.py`) |
+| `termo.py` | `leggi`, `leggi4`, `modello`, `propaga`, `serie_sintetica`, file |
+| `terminale.py` | `ask_int`, `ask_float`, `ask_bool`, `ask_char` |
+| `life.py` | `init_grid`, `count_neighbors`, `step` |
+| `percolazione.py` | `nelder_mead`, `dispersione_collapse_*`, tabelle |
+| `pixel.py` | pixel art (serve opencv) |
+| `numerica.py` | `project_3d_to_2d`, `gelu`, `sigmoid`, ecc. |
+
+Se manca `my_lib_santanastasio.py`, `import mialib` funziona lo stesso ma dà un avviso e `errori` non viene caricata.
+
+Blocchi opzionali del C, da definire **prima** dell'`#include`:
+
+- `#define MIALIB_RETICOLO` attiva il reticolo D-dimensionale (`powint`, `i0`, `pr`, `init_grid`). Definisce le macro `L`, `D`, `p`, come nei miei programmi.
+- `#define MIALIB_PERCOLAZIONE` attiva i tre algoritmi di percolazione 2D.
+- Non usarli insieme: la macro `L` rovina i parametri `L` della percolazione.
+
+Esempio C:
+
+```c
+#define MIALIB_PERCOLAZIONE
+#include <mialib/mialib.h>
+int main(void){
+    uint32_t L = 64; rng_t r; rng_inizializza(&r, 12345);
+    uint8_t *g = malloc((size_t)L*L); ws_t w; risultato_t res;
+    ws_alloca(&w, L); ris_alloca(&res, (size_t)L*L);
+    genera_reticolo(g, L, 0.5927, &r);
+    alg_union_find(g, &w, &res);
+    printf("cluster %llu, massimo %u, percola %d\n", (unsigned long long)res.n_cluster, res.max_cluster, res.percola);
+}
+```
+
+Esempio Python (fit lineare pesato con incertezze):
+
+```python
+import numpy as np, mialib as m
+x = np.array([1., 2., 3., 4.]); y = np.array([2.1, 3.9, 6.2, 7.8]); sd = np.full(4, 0.2)
+mm, sm, c, sc, cov, rho = m.lin_fit(x, y, sd, verbose=False)
+m.stampa("m", mm, sm, "u")          # stampa  m = (1.99 +/- 0.09 ) u [4.5%]
+```
+
+## 2. Libreria C (`include/mialib/`)
+
+| Sezione | Funzioni | Cosa fanno | Origine probabile |
+|---|---|---|---|
+| Array | `media(int v[], int n)`, `ordina(v,n)` (bubble sort), `stampa(v,n)` | media, ordinamento, stampa di un array di int | `funzioni_array.c` |
+| Vettori | `struct vec {x,y,z}`, `xvec(a,b)`, `ovec(a,b)` | prodotto vettoriale; prodotto componente per componente (la somma dà lo scalare) | `struct.c` |
+| Fourier | `trsf(k,i,n,fi,&x,&y)` | aggiunge il contributo del campione `i` alla trasformata di frequenza `k`; modulo = `sqrt(x*x+y*y)` | `fourier.c` |
+| Integratori | `EC`, `E`, `VER`, `RK4` (Eulero-Cromer, Eulero, Verlet, Runge-Kutta 4) | integrano `x''=f(x,v,t)` e scrivono su file `t x v (E-E0)/E0` ogni `p` passi | `eser3/*.c` |
+| Casuali | `rng_t`, `rng_inizializza`, `rng_prossimo`, `rng_uniforme`, `splitmix64`, `rimescola` | xoshiro256** con seme splitmix64; uniforme in [0,1); rimescolo Fisher-Yates | `percolazione_algoritmi.h`, `cluster_eser7*.c` |
+| Terminale | `ask_int`, `ask_double`, `ask_bool`, `ask_char`, `trim_newline`, `enable_ansi`, `handle_sigint` + `running`, `SLEEP_MS` | input con valore predefinito e controllo dell'intervallo; ANSI e Ctrl+C | `game_of_life.c` |
+| Tempo | `ora_secondi()` | tempo monotonico in secondi | `benchmark_tempi.c` |
+| Life 2D | `count_neighbors`, `step`, `init_casuale_esatta` | regola B3/S23, bordi toroidali (`wrap=1`) o chiusi | `game_of_life.c` |
+| Percolazione (analisi) | `nu_teorico(D)`, `pc_teorico(D)`, `fit_lineare_fss(...)`, `fit_potenza_log(...)` | valori noti per D=1..6; fit `pc(L)=pc_inf + a L^(-1/nu)`; fit di leggi di potenza in scala log-log | `cluster_eser7*.c` |
+| `MIALIB_RETICOLO` | `powint`, `i0`, `pr`, `init_random`, `init_acorn`, `init_glider_gun`, `init_frame`, `init_hypercube`, `init_octahedron_still`, `init_grid(Q,mode[,param])` | reticolo D-dim: indice `q = sum c[i]*L^i`; stampa ricorsiva; configurazioni iniziali del Life | `eser6/gasret*.c`, `init_grid.h` |
+| `MIALIB_PERCOLAZIONE` | `genera_reticolo`, `ris_alloca/azzera/registra/libera`, `ws_alloca/libera`, `alg_burning_bfs`, `alg_4puntatori`, `alg_union_find`, `typedef algoritmo_fn` | tre algoritmi con la stessa interfaccia: `alg(g,&ws,&risultato)` | `percolazione_algoritmi.h` |
+
+Firma degli integratori: `EC(t,x,v,dt,T,p,f,en,"file.txt")`, con `double f(double x,double v,double t)` e `double en(double x,double v)`.
+
+Esempio (oscillatore armonico):
+
+```c
+double f(double x,double v,double t){ return -x; }
+double en(double x,double v){ return 0.5*v*v+0.5*x*x; }
+RK4(0, 1, 0, 0.01, 6.28, 1, f, en, "rk4.txt");   /* x0=1, v0=0, dt=0.01, T=6.28 */
+```
+
+## 3. Libreria Python (`mialib/`)
+
+| Sezione | Funzioni | Cosa fanno | Origine probabile |
+|---|---|---|---|
+| Errori e fit | `cifre(sigma)`, `stampa(name,mean,sigma,unit)`, `cifre_dec`, `stampa_cifre` | scelgono le cifre e stampano `(media +/- sigma) unità [%]` usando `PrintResult` | `PP4_*`, `PP5_*` |
+| (da `my_lib_santanastasio`) | `PrintResult`, `my_mean`, `my_cov`, `my_var`, `my_line`, `y_estrapolato`, `lin_fit` | **NON sono definite in `mialib/`**: sono nella tua libreria del corso. `mialib.py` le importa soltanto, perché `stampa`, `fit` e `fit_cost` le usano | `my_lib_santanastasio.py` |
+| Fit con chi² | `fit(x,y,sx,sy,titolo,xl,yl,nome)`, `fit_cost(...,gt=None)`, `grafico_residui` | fit lineare e costante con test χ², grafici e residui normalizzati salvati in PNG | `PP4_gamma.py` |
+| Dati | `leggi(nome)`, `leggi4(file)`, `carica_config(path)` | lettura export Datastudio (due o quattro colonne, virgola decimale, intestazioni ignorate); JSON | `PP4_singola.py`, `PP5_core.py` |
+| Termodinamica | `finestre_auto`, `plateau`, `modello`, `propaga(val,sig,modello=...,chiave="eta")`, `area_laccio(P,V)`, `serie_sintetica`, costanti `R`, `G`, `CP_FACTOR` | stati A-D del ciclo, propagazione numerica delle incertezze, area di un ciclo con la formula del laccio, dati simulati | `PP5_core.py`, `PP5_genera.py` |
+| File | `scrivi_se_assente(path,contenuto)`, `prossimo_nome(root,descrizione)` | non sovrascrive; nome tipo `03_1430_ciclo_m70g.txt` | `PP5_genera.py` |
+| Terminale | `ask_int`, `ask_float`, `ask_bool`, `ask_char` | come in C (accetta la virgola nei numeri) | `game_of_life.py` |
+| Life 2D | `init_grid`, `count_neighbors`, `step` | regola B3/S23, bordi toroidali o chiusi | `game_of_life.py` |
+| Percolazione (analisi) | `nelder_mead(func,x0,steps)`, `dispersione_collapse_S`, `dispersione_collapse_P`, tabelle `init_by_dim`, `teoria_db` | minimizzazione e data collapse per `pc`, `nu`, `gamma/nu`, `beta/nu` | `gp.py` |
+| Pixel art (serve cv2) | `quantize_colors`, `resize_to_grid`, `find_pixel_size`, `insert_grid`, `scale_pixel_art`, `create_color_palette`, `chiedi_impostazioni`, `mostra_risultati`, `main_pixel` | immagine → pixel art a k colori con griglia e palette | `pixel/pixel.py` |
+| Grafica / reti | `project_3d_to_2d`, `gelu`, `d_gelu`, `sigmoid`, `soft_ramp`, `layer_norm`, `soglia_otsu`, `barra` | proiezione 3D→2D; attivazioni e utilità numpy | `volume_strano.py`, `pixel/analizzatore.py` |
+
+Esempio (propagazione delle incertezze di un ciclo):
+
+```python
+val = dict(m=0.0753, xA=0.0, xC=0.0166, pA=0.0, Patm=100.0, Vcil=6.51e-5,
+           d=0.0325, x0=0.0232, TF=295.15, TC=343.15)
+sig = dict(m=1e-4, xA=2e-5, xC=2e-5, pA=0.005, Patm=0.5, Vcil=4e-7,
+           d=1e-4, x0=1e-4, TF=0.1, TC=0.5)
+base, err, contributi = m.propaga(val, sig)    # valori, sigma, frazione di varianza di eta per parametro
+```
+
+## 4. Cosa NON ho portato nelle librerie (e dove sta)
+
+Sono programmi interi o blocchi lunghi, non funzioni riusabili. Restano nei documenti originali del progetto.
+
+- **Percolazione completa** (`cluster_eser7*.c`, ~600 righe di union-find con puntatori e bounding-box): nella libreria c'è solo la parte riusabile (fit, valori teorici, `rimescola`, i tre algoritmi 2D).
+- **Analisi di percolazione** (`gp.py`): grafici e bootstrap restano nello script. Nella libreria ci sono `nelder_mead` e le due funzioni di collasso.
+- **Rete neurale delle immagini** (`pixel/analizzatore.py`, `token.py`, ~2000 righe) e **`motore_neurale.c`**: nella libreria solo le funzioni numpy generiche.
+- **Ricerca di glider gun 3D** (`smart_search_gun_3d.c`, bitset B5/S45), **`glidergun.h`**, **Markov / LaTeX / RNN** (`generatore.c`, `latex_gen.*`): programmi specifici.
+- **Le altre `init_*` del Life** (caleidoscopi, toro, elica, glider 3D, collisione, methuselah, oscillatore, batteria di glider; modi 1, 5, 6, 9–17 di `init_grid.h`).
+- **Cicli di grafici** (`grafico3.py`, `orbite.py`, ecc.): script lineari, non funzioni.
+- **Esempi didattici** (intro Python, `cin/cout`, `input_testo.py`).
+
+## 5. Fusioni e generalizzazioni
+
+| Cosa | Scelta |
+|---|---|
+| `my_lib_santanastasio` | non scritta da me: **tolta** da `mialib/` (resta solo l'`import` delle sue funzioni) |
+| `leggi` | esistevano due versioni con lo stesso nome. Qui: `leggi` (due colonne) e `leggi4` (quattro colonne) |
+| `stampa` | due versioni. Qui: `stampa` (cifre automatiche con `cifre`) e `stampa_cifre` (versione PP5 con `cifre_dec`) |
+| `serie_sintetica` | copie uguali in `PP5_genera`, `PP5_analisi`, `PP5_grafici`: una sola |
+| `ask_*` | C e Python avevano la stessa logica (`ask_double` in C = `ask_float` in Python) |
+| Integratori `EC/E/VER/RK4` | **GENERALIZZATE**: `dt`, `T`, `p` e `f` erano `#define` e funzione globale; ora sono parametri. Colonna 4 = variazione rispetto all'energia iniziale |
+| `trsf` | **GENERALIZZATA**: `n` e `f(i)` ora sono parametri (`n`, `fi`) |
+| `fit_cost` | **GENERALIZZATA**: il valore atteso `gt` (variabile globale 1.40) è il parametro `gt=None` |
+| `propaga` | **GENERALIZZATA**: `modello` e `chiave` sono parametri, con default uguali all'originale |
+| `rimescola`, `init_casuale_esatta`, `area_laccio` | blocchi che stavano dentro il `main`/`analizza_serie`, estratti in funzione |
+| `fit` | solo `scipy` importato dentro la funzione; ho tolto una riga ridondante (il fit veniva ripetuto con gli stessi dati) |
+
+## 6. Problemi trovati negli originali (non copiati)
+
+- `eser3` (documento 48, macro `opv`): non compila. Le versioni con `EC/E/VER` globali ricalcolavano `E0` a ogni passo (la colonna 4 era la variazione *per passo*, non rispetto all'energia iniziale). Nella libreria è rispetto a `E0`, come in `eser3.c` e `eser3v.c`.
+- `eser7/cluster*.c`: `calloc` con dimensioni sbagliate nei documenti 59 e 60; `free(Q)` dentro un ciclo nel documento 74.
+- `pr` nel documento 41 ricorre senza condizione di arresto: ho usato quella di `gasret.c`.
+- `PrintResult` (in `my_lib_santanastasio`, non modificata): il commento dice "cifre significative" ma `round(x, digits)` arrotonda ai **decimali**. Il nome `cifre` di `mialib.py` calcola già i decimali giusti.
+
+## 7. Verifica
+
+Ogni controllo è provato due volte: con il valore atteso giusto deve passare, con un valore alterato deve fallire. Sono controlli provati (eseguiti), non previsti.
+
+| Test | Esito | Metodo diverso usato per controllare |
+|---|---|---|
+| `test_mialib.py` | **42 su 42** verificati | `numpy.polyfit` (fit lineare), derivata numerica (`d_gelu`), calcolo a mano (laccio, Life, cifre) |
+| `test_mialib.c` | **43 su 43** verificati | soluzione analitica `cos(t)` (integratori), calcolo a mano (vettori, Life), `scipy.ndimage.label` |
+| Percolazione C vs scipy | **20 su 20** reticoli concordano | cluster, massimo e percolazione ricalcolati con scipy; con dati alterati falliscono 20 su 20 |
+| Blocco `MIALIB_RETICOLO` | 5 conteggi corretti | ipercubo 125, ottaedro 6, random 72, `powint`, `i0` |
+
+Compilazione: `gcc -Wall -Wextra -std=c11 -Iinclude` senza avvisi, nelle tre configurazioni (base, `MIALIB_RETICOLO`, `MIALIB_PERCOLAZIONE`).
+
+Dopo la divisione in sotto-librerie (provato): le 50 definizioni Python sono identiche alle precedenti; tutte le righe del C sono presenti nei 10 header (controllo per righe); `test_mialib.c` 43 su 43 con gcc, clang, `-O2 -std=gnu99` e ASan+UBSan; `test_mialib.py` 42 su 42 (due volte); ogni header compila da solo; blocco `MIALIB_RETICOLO` ancora 72, 125, 6, 81. Nessun nome o percorso personale nei file.
+
+Dopo aver tolto `my_lib_santanastasio` da `mialib.py`: `test_mialib.py` rieseguito con una copia della tua libreria accanto, **42 su 42** (due esecuzioni). Senza quel file `import mialib` dà `ModuleNotFoundError`, quindi serve nella stessa cartella.
+
+Ricontrollo finale (provato, prima di questa modifica): `test_mialib.py` 42 su 42 (due esecuzioni); `test_mialib.c` 43 su 43 con gcc, con clang, con `gcc -O2 -std=gnu99` e con AddressSanitizer + UBSan (nessun errore, nessuna perdita di memoria). Confronto riga per riga con le funzioni originali: le uniche differenze sono quelle volute (generalizzazioni, `static`, commento di `PrintResult`).
+
+Pixel art provato su un'immagine casuale (solo controllo di forma e numero di colori): ridimensiona, k-means a 5 colori, scala, griglia e palette funzionano.
+
+**Non verificati:** `main_pixel`, `mostra_risultati`, `chiedi_impostazioni` (interattivi), `lin_fit`/`fit` con `plot=True` (solo importati, grafici non guardati), `ask_*` (interattivi), `enable_ansi` su Windows.

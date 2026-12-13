@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mialib-grypfonrouter"
+version = "0.1.0"
+description = "Libreria personale modulare per analisi dati, termodinamica, simulazioni fisiche, Game of Life, percolazione e pixel art"
+readme = "guida.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "gryPFonrouter" }]
+dependencies = [
+    "numpy",
+    "matplotlib",
+]
+
+[project.urls]
+Homepage = "https://github.com/gryPFonrouter/mialib"
+Repository = "https://github.com/gryPFonrouter/mialib"
+
+[project.optional-dependencies]
+scipy = ["scipy"]
+pixel = ["opencv-python"]
+all = ["scipy", "opencv-python"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["mialib*"]
