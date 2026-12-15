@@ -7,8 +7,47 @@ import numpy as np
 import matplotlib.pyplot as plt
 from math import log10, floor
 # funzioni di my_lib_santanastasio (libreria del corso, non scritta da me, gia' aggiunta a parte):
-# NON sono ridefinite qui, le importo soltanto perche' stampa, fit, fit_cost le usano
-from my_lib_santanastasio import PrintResult, my_mean, my_cov, my_var, my_line, y_estrapolato, lin_fit
+# NON sono ridefinite qui, le importo soltanto perche' stampa, fit, fit_cost le usano.
+# NUOVO: se non e' installata/nella cartella corrente la cerco (in ordine) in:
+#   1) la variabile d'ambiente MIALIB_SANTANASTASIO_PATH (file .py oppure cartella che lo contiene)
+#   2) ~/.config/mialib/   3) ~/.local/share/mialib/   4) ~/Documents/
+# Cosi' funziona anche dove non si puo' mettere il file accanto ai programmi (a-Shell, Windows, ecc.).
+def _carica_my_lib_santanastasio():
+	import os
+	import sys
+	try:
+		import my_lib_santanastasio as m
+		return m
+	except ImportError:
+		pass
+	import importlib.util
+	nome = "my_lib_santanastasio"
+	candidati = []
+	env = os.environ.get("MIALIB_SANTANASTASIO_PATH")
+	if env:
+		candidati.append(env if env.endswith(".py") else os.path.join(env, nome + ".py"))
+	home = os.path.expanduser("~")
+	for d in (os.path.join(home, ".config", "mialib"),
+	          os.path.join(home, ".local", "share", "mialib"),
+	          os.path.join(home, "Documents")):
+		candidati.append(os.path.join(d, nome + ".py"))
+	for percorso in candidati:
+		if os.path.isfile(percorso):
+			spec = importlib.util.spec_from_file_location(nome, percorso)
+			m = importlib.util.module_from_spec(spec)
+			sys.modules[nome] = m
+			try:
+				spec.loader.exec_module(m)
+			except Exception as e:
+				sys.modules.pop(nome, None)
+				raise ImportError("%s trovato in %s ma non caricabile: %s" % (nome, percorso, e))
+			return m
+	raise ImportError("No module named '%s' (cercato anche in: %s)" % (nome, ", ".join(candidati)))
+
+
+_sant = _carica_my_lib_santanastasio()
+PrintResult, my_mean, my_cov, my_var, my_line, y_estrapolato, lin_fit = (
+	_sant.PrintResult, _sant.my_mean, _sant.my_cov, _sant.my_var, _sant.my_line, _sant.y_estrapolato, _sant.lin_fit)
 
 
 #########################################################################

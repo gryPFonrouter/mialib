@@ -9,22 +9,36 @@ I nomi dei file di origine sono abbinamenti **non verificati** (i documenti non 
 
 ## Installazione
 
-**Python** (da qualsiasi dispositivo con Internet):
+**Python** (3.10 o più recente; sotto-libreria `errori` richiede anche il tuo `my_lib_santanastasio.py`, vedi sotto):
 
 ```bash
 pip install mialib-grypfonrouter            # base: numpy + matplotlib
-pip install "mialib-grypfonrouter[all]"     # con scipy e opencv
+pip install "mialib-grypfonrouter[all]"     # con scipy e opencv (può non installarsi, vedi tabella)
 ```
 
-Poi `import mialib as m`. Solo la sotto-libreria `errori` richiede anche il tuo `my_lib_santanastasio.py` nella cartella dei programmi: non è su PyPI.
+Poi `import mialib as m`. Se `errori` manca di `my_lib_santanastasio.py` (non è su PyPI), `import mialib` funziona lo stesso e dà solo un avviso.
+Il file del corso viene cercato in ordine: normale `import` (cartella corrente o `PYTHONPATH`) → variabile `MIALIB_SANTANASTASIO_PATH` (file `.py` o cartella) → `~/.config/mialib/` → `~/.local/share/mialib/` → `~/Documents/`.
 
-**C** (header-only):
+**C** (solo header): scarica la cartella `include/mialib/` e compila con `-I`:
 
 ```bash
-git clone https://github.com/gryPFonrouter/mialib.git && cd mialib && sudo make install
+git clone https://github.com/gryPFonrouter/mialib.git mialib
+cc -std=c11 -I mialib/include prog.c -o prog -lm      # senza installare nulla
 ```
 
-Poi `#include <mialib/mialib.h>` e compila con `gcc -std=c11 prog.c -o prog -lm`. Senza installare: `gcc -std=c11 -I mialib/include prog.c -o prog -lm`.
+Poi nel programma `#include <mialib/mialib.h>`. Per installarli: `sudo make install` (in `/usr/local`) oppure senza sudo `make install PREFIX="$HOME/.local"` (poi `-I$HOME/.local/include`).
+
+### Piattaforme
+
+| Sistema | Python | C | Stato |
+|---|---|---|---|
+| **Linux** | `pip` (se dice *externally-managed*: `python3 -m venv ~/v && ~/v/bin/pip install …`) | gcc/clang, `-lm` | C **provato** (gcc, clang, `-std=c99/c11/gnu99`, `-Wpedantic`, ASan/UBSan); Python **provato** |
+| **macOS** | `pip3 install …` | clang, `-lm` | **non provato** (codice senza funzioni specifiche di Linux) |
+| **Windows** | `py -m pip install …` | MinGW: `gcc -std=c11 -I mialib/include prog.c -o prog.exe -lm`; MSVC: `cl /I mialib\include prog.c` | **non provato**: `terminale.h` usa `Sleep`, `QueryPerformanceCounter` e ANSI di Windows |
+| **iPad/iPhone a-Shell** | `pip install mialib-grypfonrouter` (**non** `[all]`: opencv non ha pacchetto per a-Shell); `import mialib` **provato** sull'iPad | `clang -std=c11 -I mialib/include prog.c -o prog.wasm -lm` poi `wasm prog.wasm`; clonare con `lg2 clone https://github.com/gryPFonrouter/mialib.git mialib` (con il nome finale, altrimenti resta `.git`) | errore `wasm lacks signal support`: **simulato e risolto**, non provato su a-Shell vero |
+| **Termux (Android)** | `pip install …` | `pkg install clang make git` | **non provato** |
+
+Note C su sistemi senza segnali (WASI/a-Shell): `<signal.h>` non viene incluso e `registra_sigint()` non fa nulla (si ferma con Ctrl+C normale). Con `-D_WASI_EMULATED_SIGNAL` e `-lwasi-emulated-signal` i segnali tornano. Per escludere tutto `terminale.h`: `#define MIALIB_NO_TERMINALE` prima di includere `mialib.h`.
 
 ## 1. Come si usano
 
@@ -103,7 +117,8 @@ m.stampa("m", mm, sm, "u")          # stampa  m = (1.99 +/- 0.09 ) u [4.5%]
 | Fourier | `trsf(k,i,n,fi,&x,&y)` | aggiunge il contributo del campione `i` alla trasformata di frequenza `k`; modulo = `sqrt(x*x+y*y)` | `fourier.c` |
 | Integratori | `EC`, `E`, `VER`, `RK4` (Eulero-Cromer, Eulero, Verlet, Runge-Kutta 4) | integrano `x''=f(x,v,t)` e scrivono su file `t x v (E-E0)/E0` ogni `p` passi | `eser3/*.c` |
 | Casuali | `rng_t`, `rng_inizializza`, `rng_prossimo`, `rng_uniforme`, `splitmix64`, `rimescola` | xoshiro256** con seme splitmix64; uniforme in [0,1); rimescolo Fisher-Yates | `percolazione_algoritmi.h`, `cluster_eser7*.c` |
-| Terminale | `ask_int`, `ask_double`, `ask_bool`, `ask_char`, `trim_newline`, `enable_ansi`, `handle_sigint` + `running`, `SLEEP_MS` | input con valore predefinito e controllo dell'intervallo; ANSI e Ctrl+C | `game_of_life.c` |
+| Terminale | `ask_int`, `ask_double`, `ask_bool`, `ask_char`, `trim_newline`, `enable_ansi`, `handle_sigint` + `running`, `SLEEP_MS`, **NUOVA** `registra_sigint()` | input con valore predefinito e controllo dell'intervallo; ANSI e Ctrl+C | `game_of_life.c` |
+| Piattaforma | `MIALIB_OS_WINDOWS/WASI/MACOS/LINUX`, `MIALIB_HAS_SIGNALS` (in `piattaforma.h`, **NUOVO**) | rilevano il sistema e se i segnali ci sono; non cambiano le altre funzioni | non dai miei programmi |
 | Tempo | `ora_secondi()` | tempo monotonico in secondi | `benchmark_tempi.c` |
 | Life 2D | `count_neighbors`, `step`, `init_casuale_esatta` | regola B3/S23, bordi toroidali (`wrap=1`) o chiusi | `game_of_life.c` |
 | Percolazione (analisi) | `nu_teorico(D)`, `pc_teorico(D)`, `fit_lineare_fss(...)`, `fit_potenza_log(...)` | valori noti per D=1..6; fit `pc(L)=pc_inf + a L^(-1/nu)`; fit di leggi di potenza in scala log-log | `cluster_eser7*.c` |
@@ -196,10 +211,12 @@ Compilazione: `gcc -Wall -Wextra -std=c11 -Iinclude` senza avvisi, nelle tre con
 
 Dopo la divisione in sotto-librerie (provato): le 50 definizioni Python sono identiche alle precedenti; tutte le righe del C sono presenti nei 10 header (controllo per righe); `test_mialib.c` 43 su 43 con gcc, clang, `-O2 -std=gnu99` e ASan+UBSan; `test_mialib.py` 42 su 42 (due volte); ogni header compila da solo; blocco `MIALIB_RETICOLO` ancora 72, 125, 6, 81. Nessun nome o percorso personale nei file.
 
-Dopo aver tolto `my_lib_santanastasio` da `mialib.py`: `test_mialib.py` rieseguito con una copia della tua libreria accanto, **42 su 42** (due esecuzioni). Senza quel file `import mialib` dà `ModuleNotFoundError`, quindi serve nella stessa cartella.
+Dopo aver tolto `my_lib_santanastasio` da `mialib.py`: `test_mialib.py` rieseguito con una copia della tua libreria accanto, **42 su 42** (due esecuzioni). Senza quel file `import mialib` funziona lo stesso (solo un avviso e niente `errori`).
 
 Ricontrollo finale (provato, prima di questa modifica): `test_mialib.py` 42 su 42 (due esecuzioni); `test_mialib.c` 43 su 43 con gcc, con clang, con `gcc -O2 -std=gnu99` e con AddressSanitizer + UBSan (nessun errore, nessuna perdita di memoria). Confronto riga per riga con le funzioni originali: le uniche differenze sono quelle volute (generalizzazioni, `static`, commento di `PrintResult`).
 
 Pixel art provato su un'immagine casuale (solo controllo di forma e numero di colori): ridimensiona, k-means a 5 colori, scala, griglia e palette funzionano.
 
 **Non verificati:** `main_pixel`, `mostra_risultati`, `chiedi_impostazioni` (interattivi), `lin_fit`/`fit` con `plot=True` (solo importati, grafici non guardati), `ask_*` (interattivi), `enable_ansi` su Windows.
+
+Compatibilità (versione 0.1.1, provato): `<signal.h>` falso che dà `#error` come su a-Shell: i vecchi header **falliscono**, i nuovi compilano (con e senza `-D_WASI_EMULATED_SIGNAL`); `-std=c99/c11/gnu99 -Wall -Wextra -Wpedantic -Werror` con gcc e clang: 43 su 43; ASan+UBSan 43 su 43; ogni header da solo; `MIALIB_NO_TERMINALE`; ricerca di `my_lib_santanastasio` con file in cartella corrente, variabile d'ambiente (file e cartella), `~/.config/mialib`, `~/Documents`, percorso inesistente (avviso), file difettoso (avviso); `test_mialib.py` 42 su 42. **Non provati**: Windows, macOS, a-Shell vero, Termux.

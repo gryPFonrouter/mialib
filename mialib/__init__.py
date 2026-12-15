@@ -27,4 +27,4 @@ from .numerica import *
 try:
     from .errori import *
 except ImportError as e:
-    warnings.warn("mialib.errori non caricata (%s): serve my_lib_santanastasio.py nella cartella dei programmi" % e)
+    warnings.warn("mialib.errori non caricata (%s): serve my_lib_santanastasio.py: nella cartella dei programmi, oppure indicata da MIALIB_SANTANASTASIO_PATH" % e)

@@ -11,9 +11,10 @@
 #define _XOPEN_SOURCE 700   /* per clock_gettime, usleep, lrand48 */
 #endif
 
+#include "piattaforma.h"
+
 #include <ctype.h>
 #include <math.h>
-#include <signal.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
