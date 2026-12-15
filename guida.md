@@ -14,9 +14,11 @@ I nomi dei file di origine sono abbinamenti **non verificati** (i documenti non 
 ```bash
 pip install mialib-grypfonrouter            # base: numpy + matplotlib
 pip install "mialib-grypfonrouter[all]"     # con scipy e opencv (può non installarsi, vedi tabella)
+pip install "mialib-grypfonrouter[all-headless]"  # con scipy e opencv senza finestre (server, Linux senza schermo, Docker)
 ```
 
-Poi `import mialib as m`. Se `errori` manca di `my_lib_santanastasio.py` (non è su PyPI), `import mialib` funziona lo stesso e dà solo un avviso.
+Poi `import mialib as m`. Con `[all-headless]` (o `[pixel-headless]`) la pixel art funziona senza schermo: `mostra_risultati` usa matplotlib al posto delle finestre OpenCV. Non installare insieme `opencv-python` e `opencv-python-headless`.
+Se `errori` manca di `my_lib_santanastasio.py` (non è su PyPI), `import mialib` funziona lo stesso e dà solo un avviso.
 Il file del corso viene cercato in ordine: normale `import` (cartella corrente o `PYTHONPATH`) → variabile `MIALIB_SANTANASTASIO_PATH` (file `.py` o cartella) → `~/.config/mialib/` → `~/.local/share/mialib/` → `~/Documents/`.
 
 **C** (solo header): scarica la cartella `include/mialib/` e compila con `-I`:

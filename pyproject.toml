@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mialib-grypfonrouter"
-version = "0.1.1"
+version = "0.1.2"
 description = "Libreria personale modulare per analisi dati, termodinamica, simulazioni fisiche, Game of Life, percolazione e pixel art"
 readme = "guida.md"
 requires-python = ">=3.10"
@@ -24,6 +24,8 @@ Repository = "https://github.com/gryPFonrouter/mialib"
 scipy = ["scipy"]
 pixel = ["opencv-python"]
 all = ["scipy", "opencv-python"]
+pixel-headless = ["opencv-python-headless"]
+all-headless = ["scipy", "opencv-python-headless"]
 
 [tool.setuptools.packages.find]
 where = ["."]
