@@ -64,6 +64,14 @@ Note C su sistemi senza segnali (WASI/a-Shell): `<signal.h>` non viene incluso e
 | `fourier.h` | `trsf` |
 | `integratori.h` | `EC`, `E`, `VER`, `RK4` |
 | `rng.h` | `rng_t`, `splitmix64`, `rimescola`, ecc. |
+| `numeri.h` | **NUOVO** `primi`, `ccr`, `base_a_10`, `base_da_10`, `periodo_lcg` |
+| `casuale.h` | **NUOVO** random walk 1D/2D (`random_walk_lrand48`, `random_walk_ensemble_lcg`, `_2D`) |
+| `benchmark.h` | **NUOVO** `benchmark_matrix`, `benchmark_math` |
+| `nbody.h` | **NUOVO** N corpi gravitazionali in 2D/3D: `EC_n`, `E_n`, `VER_n`, `RK4_n`, `acc_n`, `en_n` |
+| `gas.h` | **NUOVO** gas reticolare a esclusione in D dimensioni (`passo_gas`, potenziali, campo) |
+| `cluster.h` | **NUOVO** cluster di percolazione in D dimensioni (etichette, dimensioni, spanning, S) |
+| `lifed.h` | **NUOVO** Game of Life in D dimensioni (`life_passo`, `life_evolvi`, scrittura frame) |
+| `oscillatori.h` | **NUOVO** pendolo, oscillatore armonico, Van der Pol per `EC/E/VER/RK4` |
 | `terminale.h` | `ask_*`, ANSI, Ctrl+C, `ora_secondi` |
 | `life.h` | Game of Life 2D |
 | `percolazione.h` | `nu_teorico`, `pc_teorico`, fit; con `MIALIB_PERCOLAZIONE` anche i tre algoritmi (include `rng.h`) |
@@ -79,6 +87,9 @@ Note C su sistemi senza segnali (WASI/a-Shell): `<signal.h>` non viene incluso e
 | `percolazione.py` | `nelder_mead`, `dispersione_collapse_*`, tabelle |
 | `pixel.py` | pixel art (serve opencv) |
 | `numerica.py` | `project_3d_to_2d`, `gelu`, `sigmoid`, ecc. |
+| `grafici.py` | **NUOVO** grafici dei file scritti dal C: random walk, orbite, confronto integratori, k/dt, S(p) e pc |
+| `animazioni.py` | **NUOVO** gas, cluster, Life 2D/3D (animazioni, `life.bin`, GIF) |
+| `benchmark.py` | **NUOVO** `benchmark_matrix`, `benchmark_math` |
 
 Se manca `my_lib_santanastasio.py`, `import mialib` funziona lo stesso ma dà un avviso e `errori` non viene caricata.
 
@@ -87,6 +98,7 @@ Blocchi opzionali del C, da definire **prima** dell'`#include`:
 - `#define MIALIB_RETICOLO` attiva il reticolo D-dimensionale (`powint`, `i0`, `pr`, `init_grid`). Definisce le macro `L`, `D`, `p`, come nei miei programmi.
 - `#define MIALIB_PERCOLAZIONE` attiva i tre algoritmi di percolazione 2D.
 - Non usarli insieme: la macro `L` rovina i parametri `L` della percolazione.
+- Gli header nuovi (eser) non usano mai `L`, `D`, `p` come nomi (campi `dim`, `lato`, `nc`, ...): si possono usare anche con `MIALIB_RETICOLO`.
 
 Esempio C:
 
@@ -129,6 +141,15 @@ m.stampa("m", mm, sm, "u")          # stampa  m = (1.99 +/- 0.09 ) u [4.5%]
 | `MIALIB_RETICOLO` | `powint`, `i0`, `pr`, `init_random`, `init_acorn`, `init_glider_gun`, `init_frame`, `init_hypercube`, `init_octahedron_still`, `init_grid(Q,mode[,param])` | reticolo D-dim: indice `q = sum c[i]*L^i`; stampa ricorsiva; configurazioni iniziali del Life | `eser6/gasret*.c`, `init_grid.h` |
 | `MIALIB_PERCOLAZIONE` | `genera_reticolo`, `ris_alloca/azzera/registra/libera`, `ws_alloca/libera`, `alg_burning_bfs`, `alg_4puntatori`, `alg_union_find`, `typedef algoritmo_fn` | tre algoritmi con la stessa interfaccia: `alg(g,&ws,&risultato)` | `percolazione_algoritmi.h` |
 
+| Numeri (**NUOVO**, eser) | `primi(c,d)`, `ccr(n)`, `base_a_10(b,n,cifre)`, `base_da_10(s,l,cifre)`, `periodo_lcg(a,b,m,seed)` | numeri primi fino a `c`; numero di cifre; cambi di base; periodo di un generatore congruenziale | `eser2/*.c` |
+| Casuale (**NUOVO**) | `random_walk_lrand48(nome,L,seed)`, `random_walk_ensemble_lcg(nome,L,seed)`, `random_walk_ensemble_lcg_2D(nome,L,seed,ogni)` | camminate casuali: una sola, o medie su 5000 camminatori; file di testo per i grafici | `eser5/random*.c` |
+| Benchmark (**NUOVO**) | `benchmark_matrix(n)`, `benchmark_math(n)` | tempo di una moltiplicazione di matrici e di un ciclo sin·cos+sqrt; stampano e restituiscono i secondi | `benchmark.c` |
+| N corpi (**NUOVO**) | `ncorpi_t`, `acc_n`, `en_n`, `scrivi_ncorpi`, `EC_n`, `E_n`, `VER_n`, `RK4_n` | gravità tra `nc` corpi in `dim` dimensioni; stessi integratori, una riga per corpo e istante | `eser4/orbite*.c` |
+| Gas reticolare (**NUOVO**) | `gas_t`, `genera_oggetti`, `passo_gas`, `passo_gas_pesato`, `V_sella`, `V_parabolico`, `V_guscio`, `f_rotore`, `scrivi_posizioni`, `stampa_posizioni`, `stampa_statistica_rifiuti` | particelle a esclusione su reticolo periodico, con potenziale/campo facoltativi | `eser6/gasret*.c` |
+| Cluster D-dim (**NUOVO**) | `retd_t`, `riempi_casuale`, `etichetta_minimo`, `etichetta_puntatori`, `dimensioni_cluster`, `cluster_attraversanti`, `S_cluster` | etichettatura dei cluster, dimensioni, cluster che attraversano, S | `eser7/cluster*.c` |
+| Life D-dim (**NUOVO**) | `life_riempi`, `life_passo`, `life_vive`, `life_evolvi`, `life_scrivi_frame` | Life in D dimensioni (vicinato di Moore, regola B3/S23), arresto automatico, frame su file | `eser8/life*.c` |
+| Oscillatori (**NUOVO**) | `osc` (parametri), `osc_acc_pendolo`, `osc_acc_armonico`, `osc_acc_vdp`, `osc_en_pendolo`, `osc_en_armonico` | funzioni `f` ed `en` pronte per `EC/E/VER/RK4` | `eser3/*.c` |
+
 Firma degli integratori: `EC(t,x,v,dt,T,p,f,en,"file.txt")`, con `double f(double x,double v,double t)` e `double en(double x,double v)`.
 
 Esempio (oscillatore armonico):
@@ -165,6 +186,12 @@ sig = dict(m=1e-4, xA=2e-5, xC=2e-5, pA=0.005, Patm=0.5, Vcil=4e-7,
 base, err, contributi = m.propaga(val, sig)    # valori, sigma, frazione di varianza di eta per parametro
 ```
 
+| Grafici (**NUOVO**, `grafici.py`) | `carica_dati`, `carica_orbite`, `creazione_cartelle`, `grafico_random_walk_1D/_2D`, `grafico_orbite`, `grafico_confronto_integratori`, `grafico_confronto_2x3`, `grafico_k_dt`, `grafico_S_pc` | grafici dei file scritti dal C; ogni funzione salva il png e (con `mostra=True`) apre la finestra | `eser1/GOgrafico.py`, `eser3-5/*.py`, `gp.py` |
+| Animazioni (**NUOVO**, `animazioni.py`) | `carica_gasret`, `anima_gas`, `carica_cluster`, `colora_cluster`, `cluster_percolanti`, `riepilogo_cluster`, `anima_cluster`, `carica_life`, `render_life`, `render_life_3d`, `anima_life`, `anima_life_3d`, `leggi_life_bin`, `life_gif` | animazioni di gas, cluster e Life dai file del C | `eser6/ggasret.py`, `eser7/gcluster*.py`, `eser8/glife*.py` |
+| Benchmark (**NUOVO**) | `benchmark_matrix(n)`, `benchmark_math(n)` | come in C | `benchmark.py` |
+
+Ogni argomento di ogni funzione è spiegato nel **formulario** (`formulario.md`).
+
 ## 4. Cosa NON ho portato nelle librerie (e dove sta)
 
 Sono programmi interi o blocchi lunghi, non funzioni riusabili. Restano nei documenti originali del progetto.
@@ -174,7 +201,7 @@ Sono programmi interi o blocchi lunghi, non funzioni riusabili. Restano nei docu
 - **Rete neurale delle immagini** (`pixel/analizzatore.py`, `token.py`, ~2000 righe) e **`motore_neurale.c`**: nella libreria solo le funzioni numpy generiche.
 - **Ricerca di glider gun 3D** (`smart_search_gun_3d.c`, bitset B5/S45), **`glidergun.h`**, **Markov / LaTeX / RNN** (`generatore.c`, `latex_gen.*`): programmi specifici.
 - **Le altre `init_*` del Life** (caleidoscopi, toro, elica, glider 3D, collisione, methuselah, oscillatore, batteria di glider; modi 1, 5, 6, 9–17 di `init_grid.h`).
-- **Cicli di grafici** (`grafico3.py`, `orbite.py`, ecc.): script lineari, non funzioni.
+- **Parti ancora non portate degli eser**: `glidergun.h` (dati iniziali specifici), `motore_neurale.c`, LLM/Markov/RNN, variante del documento 20 dell'oscillatore forzato (possibili errori di battitura nelle energie).
 - **Esempi didattici** (intro Python, `cin/cout`, `input_testo.py`).
 
 ## 5. Fusioni e generalizzazioni
@@ -193,11 +220,18 @@ Sono programmi interi o blocchi lunghi, non funzioni riusabili. Restano nei docu
 | `rimescola`, `init_casuale_esatta`, `area_laccio` | blocchi che stavano dentro il `main`/`analizza_serie`, estratti in funzione |
 | `fit` | solo `scipy` importato dentro la funzione; ho tolto una riga ridondante (il fit veniva ripetuto con gli stessi dati) |
 
+| Programmi eser | blocchi del `main` ripetuti in molte copie (`#define` L, D, T, k, p...) sono diventati funzioni con argomenti; `D`, `L`, `N`, `k`, `V`, `F` stanno in strutture (`gas_t`, `retd_t`, `ncorpi_t`) con nomi lunghi, per non scontrarsi con le macro di `MIALIB_RETICOLO` |
+| Grafici | gli script lineari sono funzioni con valori predefiniti uguali ai nomi dei file originali; `mostra=False` per usarli senza schermo |
+
 ## 6. Problemi trovati negli originali (non copiati)
 
 - `eser3` (documento 48, macro `opv`): non compila. Le versioni con `EC/E/VER` globali ricalcolavano `E0` a ogni passo (la colonna 4 era la variazione *per passo*, non rispetto all'energia iniziale). Nella libreria è rispetto a `E0`, come in `eser3.c` e `eser3v.c`.
 - `eser7/cluster*.c`: `calloc` con dimensioni sbagliate nei documenti 59 e 60; `free(Q)` dentro un ciclo nel documento 74.
 - `pr` nel documento 41 ricorre senza condizione di arresto: ho usato quella di `gasret.c`.
+- Random walk (`random.c`): divisione intera e overflow con segno in `my2`/`r`: **corretti** (`uint64_t`, divisione in virgola mobile).
+- `orbite.c` (primo originale): il segno della forza era repulsivo; in `nbody.h` è attrattivo. L'energia iniziale `E0` veniva ricalcolata a ogni passo: ora è fissa.
+- `grafico3.py`/`GOgrafico3.py`: `plot(..., s=1)` non è valido e le curve "RK4" usavano i dati di Cromer: **corretti** in `grafico_confronto_2x3`. `plt.savefig` dopo `plt.show()` salvava figure vuote: ora si salva prima.
+- `grafico_orbite`: il limite degli assi era calcolato solo sul corpo 0 e con più di 9 corpi i colori andavano fuori indice: corretti.
 - `PrintResult` (in `my_lib_santanastasio`, non modificata): il commento dice "cifre significative" ma `round(x, digits)` arrotonda ai **decimali**. Il nome `cifre` di `mialib.py` calcola già i decimali giusti.
 
 ## 7. Verifica
@@ -210,6 +244,8 @@ Ogni controllo è provato due volte: con il valore atteso giusto deve passare, c
 | `test_mialib.c` | **43 su 43** verificati | soluzione analitica `cos(t)` (integratori), calcolo a mano (vettori, Life), `scipy.ndimage.label` |
 | Percolazione C vs scipy | **20 su 20** reticoli concordano | cluster, massimo e percolazione ricalcolati con scipy; con dati alterati falliscono 20 su 20 |
 | Blocco `MIALIB_RETICOLO` | 5 conteggi corretti | ipercubo 125, ottaedro 6, random 72, `powint`, `i0` |
+| `test_eser.c` (**NUOVO**) | **103 su 103** verificati | passi di Life contro un calcolo diretto (D=2,3,4), cluster contro una ricerca in ampiezza indipendente (300 reticoli) e contro scipy (20 su 20), orbite ed energia (RK4, Verlet), medie dei random walk (<x²>≈t, <r²>≈2t), accettazione del gas contro la teoria |
+| `test_eser.py` (**NUOVO**) | **37 su 37** verificati | grafici e animazioni su file sintetici e su file scritti dal C (senza schermo, backend Agg): forme, dati disegnati, file salvati, `life.bin`, GIF |
 
 Compilazione: `gcc -Wall -Wextra -std=c11 -Iinclude` senza avvisi, nelle tre configurazioni (base, `MIALIB_RETICOLO`, `MIALIB_PERCOLAZIONE`).
 
@@ -221,6 +257,6 @@ Ricontrollo finale (provato, prima di questa modifica): `test_mialib.py` 42 su 4
 
 Pixel art provato su un'immagine casuale (solo controllo di forma e numero di colori): ridimensiona, k-means a 5 colori, scala, griglia e palette funzionano.
 
-**Non verificati:** `main_pixel`, `mostra_risultati`, `chiedi_impostazioni` (interattivi), `lin_fit`/`fit` con `plot=True` (solo importati, grafici non guardati), `ask_*` (interattivi), `enable_ansi` su Windows.
+**Non verificati:** i grafici e le animazioni *guardati dal vivo* in una finestra (provati solo senza schermo, e ho guardato alcune immagini salvate), `main_pixel`, `mostra_risultati`, `chiedi_impostazioni` (interattivi), `lin_fit`/`fit` con `plot=True` (solo importati, grafici non guardati), `ask_*` (interattivi), `enable_ansi` su Windows.
 
 Compatibilità (versione 0.1.1, provato): `<signal.h>` falso che dà `#error` come su a-Shell: i vecchi header **falliscono**, i nuovi compilano (con e senza `-D_WASI_EMULATED_SIGNAL`); `-std=c99/c11/gnu99 -Wall -Wextra -Wpedantic -Werror` con gcc e clang: 43 su 43; ASan+UBSan 43 su 43; ogni header da solo; `MIALIB_NO_TERMINALE`; ricerca di `my_lib_santanastasio` con file in cartella corrente, variabile d'ambiente (file e cartella), `~/.config/mialib`, `~/Documents`, percorso inesistente (avviso), file difettoso (avviso); `test_mialib.py` 42 su 42. **Provato dall'utente**: a-Shell su iPad (programma di prova con `media`). **Non provati**: Windows, macOS, Termux.

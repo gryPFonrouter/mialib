@@ -23,6 +23,14 @@
 #include <string.h>
 #include <time.h>
 
+#if MIALIB_OS_WINDOWS
+/* lrand48/srand48 (usate dagli originali) mancano su Windows: sostituti semplici */
+static void mialib_srand48(long s) { srand((unsigned)s); }
+static long mialib_lrand48(void) { return (((long)rand() << 15) ^ (long)rand()) & 0x7fffffffL; }
+#define srand48 mialib_srand48
+#define lrand48 mialib_lrand48
+#endif
+
 #if defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wunused-function"
 #endif

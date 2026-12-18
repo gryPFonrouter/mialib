@@ -2,7 +2,7 @@
  * mialib.h - libreria C (header-only) con le mie funzioni. Header "ombrello": include tutte le parti.
  *
  * Si puo' includere anche una parte sola (es. #include <mialib/integratori.h>):
- *   piattaforma.h comune.h array.h vettori.h fourier.h integratori.h rng.h terminale.h life.h percolazione.h reticolo.h
+ *   piattaforma.h comune.h array.h vettori.h fourier.h integratori.h rng.h numeri.h casuale.h benchmark.h nbody.h gas.h cluster.h lifed.h oscillatori.h terminale.h life.h percolazione.h reticolo.h
  *
  * Funzioni raccolte dai miei programmi (funzioni_array.c, struct.c, fourier.c, eser3, eser6, eser7,
  * eser8, game_of_life.c, percolazione_algoritmi.h, ecc.), con nomi, stile e commenti il piu' possibile
@@ -25,6 +25,14 @@
 #include "fourier.h"
 #include "integratori.h"
 #include "rng.h"
+#include "numeri.h"
+#include "casuale.h"
+#include "benchmark.h"
+#include "nbody.h"
+#include "gas.h"
+#include "cluster.h"
+#include "lifed.h"
+#include "oscillatori.h"
 #ifndef MIALIB_NO_TERMINALE   /* NUOVO: definire per escludere terminale.h (input, Ctrl+C, sleep) */
 #include "terminale.h"
 #endif

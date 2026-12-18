@@ -17,5 +17,7 @@ uninstall:
 test:
 	$(CC) -std=gnu99 -Wall -Wextra -Iinclude tests/test_mialib.c -o test_mialib_c -lm
 	./test_mialib_c
+	$(CC) -std=gnu99 -Wall -Wextra -Iinclude tests/test_eser.c -o test_eser_c -lm
+	./test_eser_c
 
 .PHONY: install uninstall test
