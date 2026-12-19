@@ -936,14 +936,14 @@ pr(Q, d, c)   pr(Q, d, c, v)      (macro; la funzione vera e' void pr_param(int 
 ```
 | Posto | Cosa inserire |
 |---|---|
-| `Q` | griglia con un numero qualsiasi di colonne (Q[][1], Q[][3], Q[][D+2]...): pr usa solo la colonna 0, Q[q][0] |
+| `Q` | griglia con un numero qualsiasi di colonne (Q[][1], Q[][3], Q[][D+2]...); il numero di colonne lo ricava pr da sola, non va scritto |
 | `d` | dimensioni da stampare (chiama con d = D) |
 | `c` | array di D int di lavoro |
-| `v` | facoltativo (default 0): 0 = stampa " o " (Q[q][0] diverso da 0) o " . "; 1 = stampa il valore Q[q][0] di ogni cella |
+| `v` | facoltativo (default -1): -1 = stampa " o " (Q[q][0] diverso da 0) o " . "; v da 0 in su = stampa invece il valore Q[q][v] di ogni cella (v e' l'indice della colonna: con Q[][3] vale 0, 1 o 2; se v e' fuori dalle colonne di Q, pr scrive un errore e non stampa) |
 
 **Cosa fa:** Stampa ricorsiva della griglia D-dimensionale, fedele alla mia versione originale (con #d=, #j= e gli a capo). Il numero di colonne di Q lo ricava la macro da sola (sizeof), quindi la stessa pr va bene per Q[][1] e per Q[][3].
 
-**Esempio:** `int c[D]; pr(Q,D,c);   pr(Q,D,c,1);`
+**Esempio:** `int c[D]; pr(Q,D,c);   pr(Q,D,c,0);   pr(Q,D,c,2);`  (o e punti / valori di Q[q][0] / valori di Q[q][2])
 
 ```
 void init_grid_param(int (*Q)[3], int mode, int param)

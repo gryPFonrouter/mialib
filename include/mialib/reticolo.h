@@ -40,13 +40,18 @@ static void i0(int *a,int l){
 }
 
 // stampa ricorsiva della griglia D-dimensionale (versione fedele all'originale)
-//   pr(Q, D, c)      stampa " o " (occupata: Q[q][0] != 0) oppure " . " (libera)
-//   pr(Q, D, c, v)   con v=1 stampa invece direttamente il valore Q[q][0] di ogni cella (v=0: come sopra)
-// Q puo' avere un numero qualsiasi di colonne (Q[][1], Q[][3], Q[][D+2]...): pr usa solo Q[q][0] e il numero di
-// colonne lo ricava da sola (sizeof) quando la chiami come macro; pr_param e' la funzione vera, con il numero
-// di colonne come secondo argomento.
+//   pr(Q, D, c)      stampa " o " (occupata: Q[q][0] != 0) oppure " . " (libera)   [equivale a v=-1]
+//   pr(Q, D, c, v)   v=-1: come sopra; v>=0: stampa invece direttamente il valore Q[q][v] di ogni cella
+// Q puo' avere un numero qualsiasi di colonne (Q[][1], Q[][3], Q[][D+2]...): il numero di colonne lo ricava da sola
+// la macro (sizeof), quindi nella definizione non serve scrivere Q[][v] (v e' la colonna da stampare, non la larghezza
+// di Q). pr_param e' la funzione vera, con il numero di colonne come secondo argomento. Con o/. (v=-1) pr guarda
+// solo Q[q][0]; se v e' fuori dalle colonne di Q ( v>=ncol ) scrive un errore su stderr e non stampa.
 // c = array di D int di lavoro. Nell'originale le potenze di L stavano in un array globale l[]: qui si usa powint(L,i).
 static void pr_param(int *Q, int ncol, int d, int *c, int v){
+	if(v>=ncol){
+		fprintf(stderr,"pr: v=%d fuori dalle colonne di Q (ci sono %d colonne: v da 0 a %d, oppure -1)\n",v,ncol,ncol-1);
+		return;
+	}
 	for(int i=0;i<d;i++)
 	    printf("* ");
 	printf("#d=%d \t\t",d);
@@ -66,14 +71,14 @@ static void pr_param(int *Q, int ncol, int d, int *c, int v){
 			for(int i=0;i<D;i++){
     			q+=c[i]*powint(L,i);
     		}
-		    if(v) printf(" %d ",Q[q*ncol]);
+		    if(v>=0) printf(" %d ",Q[q*ncol+v]);
 		    else if(Q[q*ncol]) printf(" o ");
 		    else printf(" . ");
 		}
 	}
 }
 
-#define pr_3(Q, d, c) pr_param((int*)(Q), (int)(sizeof((Q)[0])/sizeof(int)), (d), (c), 0)
+#define pr_3(Q, d, c) pr_param((int*)(Q), (int)(sizeof((Q)[0])/sizeof(int)), (d), (c), -1)
 #define pr_4(Q, d, c, v) pr_param((int*)(Q), (int)(sizeof((Q)[0])/sizeof(int)), (d), (c), (v))
 #define GET_PR(_1, _2, _3, _4, NAME, ...) NAME
 #define pr(...) GET_PR(__VA_ARGS__, pr_4, pr_3)(__VA_ARGS__)
