@@ -1,8 +1,18 @@
 /*
  * mialib.h - libreria C (header-only) con le mie funzioni. Header "ombrello": include tutte le parti.
  *
- * Si puo' includere anche una parte sola (es. #include <mialib/integratori.h>):
- *   piattaforma.h comune.h array.h vettori.h fourier.h integratori.h rng.h numeri.h casuale.h benchmark.h nbody.h gas.h cluster.h lifed.h oscillatori.h terminale.h life.h percolazione.h reticolo.h
+ * Le parti sono ordinate in cartelle come i miei programmi:
+ *   base/    comune piattaforma array vettori fourier rng benchmark terminale life
+ *   eser2/   numeri
+ *   eser3/   integratori oscillatori
+ *   eser4/   nbody
+ *   eser5/   casuale
+ *   eser6/   gas
+ *   eser7/   cluster percolazione
+ *   eser8/   lifed reticolo
+ * Di norma basta  #include <mialib/mialib.h>  (nessun percorso da scrivere). Si puo' includere anche una parte
+ * sola: #include <mialib/eser3/integratori.h>; il vecchio nome  #include <mialib/integratori.h>  funziona ancora
+ * (file di una riga che rimanda al nuovo).
  *
  * Funzioni raccolte dai miei programmi (funzioni_array.c, struct.c, fourier.c, eser3, eser6, eser7,
  * eser8, game_of_life.c, percolazione_algoritmi.h, ecc.), con nomi, stile e commenti il piu' possibile
@@ -19,25 +29,25 @@
 #ifndef MIALIB_H
 #define MIALIB_H
 
-#include "comune.h"
-#include "array.h"
-#include "vettori.h"
-#include "fourier.h"
-#include "integratori.h"
-#include "rng.h"
-#include "numeri.h"
-#include "casuale.h"
-#include "benchmark.h"
-#include "nbody.h"
-#include "gas.h"
-#include "cluster.h"
-#include "lifed.h"
-#include "oscillatori.h"
-#ifndef MIALIB_NO_TERMINALE   /* NUOVO: definire per escludere terminale.h (input, Ctrl+C, sleep) */
-#include "terminale.h"
+#include "base/comune.h"
+#include "base/array.h"
+#include "base/vettori.h"
+#include "base/fourier.h"
+#include "eser2/numeri.h"
+#include "eser3/integratori.h"
+#include "eser3/oscillatori.h"
+#include "base/rng.h"
+#include "eser4/nbody.h"
+#include "eser5/casuale.h"
+#include "eser6/gas.h"
+#include "eser7/cluster.h"
+#include "eser8/lifed.h"
+#include "base/benchmark.h"
+#ifndef MIALIB_NO_TERMINALE   /* definire per escludere terminale.h (input, Ctrl+C, sleep) */
+#include "base/terminale.h"
 #endif
-#include "life.h"
-#include "percolazione.h"
-#include "reticolo.h"   /* dopo percolazione.h: le macro L, D, p di reticolo.h non devono toccare il resto */
+#include "base/life.h"
+#include "eser7/percolazione.h"
+#include "eser8/reticolo.h"   /* dopo percolazione.h: le macro L, D, p di reticolo.h non devono toccare il resto */
 
 #endif /* MIALIB_H */

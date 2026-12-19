@@ -141,6 +141,22 @@ controllo("scrivi_se_assente non sovrascrive", open(pth).read(), 0.0) if False e
 risultati.append(("scrivi_se_assente non sovrascrive", open(pth).read() == "uno", open(pth).read() != "due"))
 shutil.rmtree(root)
 
+
+# --- vecchi percorsi (prima del riordino in cartelle): devono funzionare e dare le stesse funzioni, non copie ---
+import importlib
+for vecchio, nuovo, nome in [("mialib.termo", "mialib.termo.termo", "propaga"), ("mialib.errori", "mialib.termo.errori", "fit"),
+                             ("mialib.terminale", "mialib.base.terminale", "ask_int"), ("mialib.life", "mialib.base.life", "step"),
+                             ("mialib.percolazione", "mialib.eser7.percolazione", "nelder_mead"),
+                             ("mialib.numerica", "mialib.pixel.numerica", "gelu"),
+                             ("mialib.grafici", "mialib.eser4.grafici", "grafico_orbite"),
+                             ("mialib.grafici", "mialib.eser5.grafici", "grafico_random_walk_1D"),
+                             ("mialib.animazioni", "mialib.eser8.animazioni", "life_gif"),
+                             ("mialib.benchmark", "mialib.base.benchmark", "benchmark_math")]:
+    f_vecchio = getattr(importlib.import_module(vecchio), nome)
+    f_nuovo = getattr(importlib.import_module(nuovo), nome)
+    risultati.append((f"{vecchio}.{nome} e' la stessa funzione di {nuovo}.{nome}", f_vecchio is f_nuovo, f_vecchio is not m.leggi))
+risultati.append(("m.propaga (nessuna cartella) e' mialib.termo.propaga", m.propaga is importlib.import_module("mialib.termo").propaga, m.propaga is not m.leggi))
+
 # --- riepilogo ---
 ok = [r for r in risultati if r[1] and r[2]]
 ko = [r for r in risultati if not (r[1] and r[2])]

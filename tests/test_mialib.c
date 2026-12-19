@@ -79,6 +79,33 @@ int main(int argc, char **argv) {
 		controllo("E: l'energia cresce (Eulero esplicito: fattore (1+dt^2)^n, dE ~ 0.065)", dE > 0.05 && dE < 0.08, 1, 0);
 	}
 
+	/* --- integratori con i nomi dei campi e valori predefiniti (stessi nomi di funzione, argomenti non 9) --- */
+	{
+		double t_fin, dE, tn, dEn;
+		RK4(0, 1, 0, 0.01, 2 * M_PI, 1, acc_arm, en_arm, "/tmp/_rk4.txt");
+		double x9 = leggi_ultima_riga_x("/tmp/_rk4.txt", &t_fin, &dE);
+		RK4(.x = 1, .v = 0, .dt = 0.01, .T = 2 * M_PI, .f = acc_arm, .en = en_arm, .nome = "/tmp/_rk4n.txt");
+		double xn = leggi_ultima_riga_x("/tmp/_rk4n.txt", &tn, &dEn);
+		controllo("RK4 con i nomi = RK4 con 9 argomenti (x finale)", xn, x9, 1e-12);
+		controllo("RK4 con i nomi = RK4 con 9 argomenti (t finale)", tn, t_fin, 1e-12);
+		/* solo x e f: t=0, v=0, dt=0.01, T=10, p=1, energia costante, file "RK4.txt" */
+		RK4(.x = 1, .f = acc_arm);
+		double x10 = leggi_ultima_riga_x("RK4.txt", &tn, &dEn);
+		controllo("RK4 predefiniti: arriva a T=10 con passo 0.01", tn, 10.0, 0.0101);
+		controllo("RK4 predefiniti: x(t) = cos(t) (errore RK4 a t=10 circa 2e-5)", x10, cos(tn), 1e-4);
+		controllo("RK4 predefiniti: energia costante, colonna 4 = 0", dEn, 0.0, 0.0);
+		remove("RK4.txt");
+		VER(.x = 1, .f = acc_arm); EC(.x = 1, .f = acc_arm); E(.x = 1, .f = acc_arm);
+		double xv = leggi_ultima_riga_x("verlet.txt", &tn, &dEn);
+		controllo("VER predefiniti: file verlet.txt, x(t) = cos(t)", xv, cos(tn), 1e-3);
+		FILE *fc = fopen("cromer.txt", "r"), *fe = fopen("eulero.txt", "r");
+		controllo("EC ed E predefiniti: scrivono cromer.txt ed eulero.txt", fc != NULL && fe != NULL, 1, 0);
+		if (fc) fclose(fc);
+		if (fe) fclose(fe);
+		remove("verlet.txt"); remove("cromer.txt"); remove("eulero.txt");
+		remove("/tmp/_rk4n.txt");
+	}
+
 	/* --- Game of Life: blinker e blocco --- */
 	{
 		unsigned char g[25] = {0}, h[25] = {0}, k[25] = {0};
@@ -103,15 +130,17 @@ int main(int argc, char **argv) {
 
 	/* --- fit di potenza: Y = 3 L^2 -> esponente 2; fit_lineare_fss su dati esatti --- */
 	{
-		double L[5] = {8, 16, 32, 64, 128}, Y[5], esp, err;
+		double L[5] = {8, 16, 32, 64, 128}, Y[5];
+		fit_pot_t fp_; fit_fss_t ff_;
 		for (int i = 0; i < 5; i++) Y[i] = 3.0 * L[i] * L[i];
-		fit_potenza_log(5, L, Y, &esp, &err);
-		controllo("fit_potenza_log esponente", esp, 2.0, 1e-9);
-		double nu = nu_teorico(2), pcs[5], pc_inf, e, amp, chi;
+		fit_potenza_log(5, L, Y, &fp_);
+		controllo("fit_potenza_log esponente", fp_.esponente, 2.0, 1e-9);
+		double nu = nu_teorico(2), pcs[5];
 		for (int i = 0; i < 5; i++) pcs[i] = 0.5927 + 0.8 * pow(L[i], -1.0 / nu);
-		fit_lineare_fss(5, L, pcs, NULL, 1.0 / nu, &pc_inf, &e, &amp, &chi);
-		controllo("fit_lineare_fss pc_inf", pc_inf, 0.5927, 1e-9);
-		controllo("fit_lineare_fss ampiezza", amp, 0.8, 1e-9);
+		fit_lineare_fss(5, L, pcs, NULL, 1.0 / nu, &ff_);
+		controllo("fit_lineare_fss pc_inf", ff_.pc_inf, 0.5927, 1e-9);
+		controllo("fit_lineare_fss ampiezza", ff_.amp, 0.8, 1e-9);
+		controllo("fit_lineare_fss chi quadro ridotto = 0 su dati esatti", ff_.chi2_red, 0.0, 1e-9);
 		controllo("nu_teorico(2) = 4/3", nu, 4.0 / 3.0, 1e-12);
 		controllo("pc_teorico(3)", pc_teorico(3), 0.311608, 1e-12);
 		controllo("pc_teorico(8) = 1/(2D-1)", pc_teorico(8), 1.0 / 15.0, 1e-12);

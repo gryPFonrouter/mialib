@@ -19,5 +19,9 @@ test:
 	./test_mialib_c
 	$(CC) -std=gnu99 -Wall -Wextra -Iinclude tests/test_eser.c -o test_eser_c -lm
 	./test_eser_c
+	$(CC) -std=gnu99 -Wall -Wextra -Iinclude tests/test_percorsi.c -o test_percorsi_c -lm
+	./test_percorsi_c
+	$(CC) -std=gnu99 -Wall -Wextra -Iinclude tests/test_reticolo.c -o test_reticolo_c -lm
+	./test_reticolo_c
 
 .PHONY: install uninstall test

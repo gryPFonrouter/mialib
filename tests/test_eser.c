@@ -95,6 +95,20 @@ static void gruppo_casuale(void) {
 	if (f) fclose(f);
 	controllo("ensemble 2D: 150 righe (1 ogni 10 passi)", n, 150, 0);
 	controllo("ensemble 2D: <r^2>(t) ~ 2t entro il 10%", fabs(mr2l / (2 * (tl + 1)) - 1) < 0.10, 1, 0);
+	/* argomenti facoltativi: senza seed vale quello predefinito (0 per random_walk_lrand48, 1 per gli ensemble); senza ogni vale 1 */
+	random_walk_lrand48("/tmp/mialib_rwa.txt", 300, 0); random_walk_lrand48("/tmp/mialib_rwb.txt", 300);
+	controllo("random_walk_lrand48(nome,passi) = seed 0", system("cmp -s /tmp/mialib_rwa.txt /tmp/mialib_rwb.txt") == 0, 1, 0);
+	random_walk_lrand48("/tmp/mialib_rwb.txt", 300, 4);
+	controllo("random_walk_lrand48: un altro seme da' un altro file", system("cmp -s /tmp/mialib_rwa.txt /tmp/mialib_rwb.txt") != 0, 1, 0);
+	random_walk_ensemble_lcg("/tmp/mialib_rwa.txt", 200, 1); random_walk_ensemble_lcg("/tmp/mialib_rwb.txt", 200);
+	controllo("random_walk_ensemble_lcg(nome,passi) = seed 1", system("cmp -s /tmp/mialib_rwa.txt /tmp/mialib_rwb.txt") == 0, 1, 0);
+	random_walk_ensemble_lcg_2D("/tmp/mialib_rwa.txt", 200, 1, 1); random_walk_ensemble_lcg_2D("/tmp/mialib_rwb.txt", 200);
+	controllo("random_walk_ensemble_lcg_2D(nome,passi) = seed 1, ogni 1", system("cmp -s /tmp/mialib_rwa.txt /tmp/mialib_rwb.txt") == 0, 1, 0);
+	random_walk_ensemble_lcg_2D("/tmp/mialib_rwb.txt", 200, 1);
+	controllo("random_walk_ensemble_lcg_2D(nome,passi,seed) = ogni 1", system("cmp -s /tmp/mialib_rwa.txt /tmp/mialib_rwb.txt") == 0, 1, 0);
+	random_walk_ensemble_lcg_2D("/tmp/mialib_rwb.txt", 200, 1, 10);
+	controllo("random_walk_ensemble_lcg_2D con ogni=10 da' un file diverso", system("cmp -s /tmp/mialib_rwa.txt /tmp/mialib_rwb.txt") != 0, 1, 0);
+	remove("/tmp/mialib_rwa.txt"); remove("/tmp/mialib_rwb.txt");
 	remove("/tmp/mialib_rw.txt"); remove("/tmp/mialib_rw2.txt"); remove("/tmp/mialib_ens.txt"); remove("/tmp/mialib_ens2.txt");
 }
 
@@ -176,11 +190,27 @@ static void gruppo_nbody(void) {
 		controllo("RK4_n ogni 100 passi: 2*63 righe", righe, 2 * 63, 0);
 		remove("/tmp/mialib_rk4b.txt");
 	}
+	/* senza nome il file si chiama come lo legge mialib.grafici: cromer.txt, eulero.txt, verlet.txt, RK4.txt */
+	{
+		ncorpi_t sc = {2, 2, Mc, 1.0, passo, 1.0, 10, 0};
+		double xa[4] = {0, 0, 1, 0}, va[4] = {0, 0, 0, 1}, xb[4] = {0, 0, 1, 0}, vb[4] = {0, 0, 0, 1};
+		RK4_n(&sc, 0, xa, va, "/tmp/mialib_cmp.txt");
+		RK4_n(&sc, 0, xb, vb);
+		controllo("RK4_n senza nome: scrive RK4.txt uguale a quello con il nome", system("cmp -s /tmp/mialib_cmp.txt RK4.txt") == 0, 1, 0);
+		EC_n(&sc, 0, xb, vb); E_n(&sc, 0, xb, vb); VER_n(&sc, 0, xb, vb);
+		FILE *f1 = fopen("cromer.txt", "r"), *f2 = fopen("eulero.txt", "r"), *f3 = fopen("verlet.txt", "r");
+		controllo("EC_n, E_n, VER_n senza nome: cromer.txt, eulero.txt, verlet.txt", f1 && f2 && f3, 1, 0);
+		if (f1) fclose(f1);
+		if (f2) fclose(f2);
+		if (f3) fclose(f3);
+		remove("RK4.txt"); remove("cromer.txt"); remove("eulero.txt"); remove("verlet.txt"); remove("/tmp/mialib_cmp.txt");
+	}
 }
 
 /* --- gruppo 3: gas reticolare --- */
-static int gas_coerente(const gas_t *g, const int *Q, const int *O) {
+static int gas_coerente(const gas_t *g) {
 	/* Q ha esattamente npart celle occupate, ognuna corrisponde a una particella; coordinate nel reticolo */
+	const int *Q = g->Q, *O = g->O;
 	int occ = 0, ok = 1;
 	for (int i = 0; i < gas_siti(g); i++) occ += Q[i];
 	if (occ != g->npart) ok = 0;
@@ -193,71 +223,73 @@ static int gas_coerente(const gas_t *g, const int *Q, const int *O) {
 }
 
 static void gruppo_gas(void) {
-	gas_t g = {2, 10, 37, 0, NULL, NULL};   /* gasret.c: D=2, L=10, N=37 */
-	int *Q = calloc((size_t)gas_siti(&g), sizeof(int));
-	int *O = malloc(sizeof(int) * g.npart * g.dim);
+	gas_t g = {2, 10, 37, 0, NULL, NULL, NULL, NULL, 0};   /* gasret.c: D=2, L=10, N=37 */
 	srand48(1);
-	genera_oggetti(&g, Q, O);
-	controllo("genera_oggetti: 37 celle occupate, tutte distinte, nel reticolo", gas_coerente(&g, Q, O), 1, 0);
+	genera_oggetti(&g);
+	controllo("genera_oggetti: alloca Q e O", g.Q != NULL && g.O != NULL, 1, 0);
+	controllo("genera_oggetti: 37 celle occupate, tutte distinte, nel reticolo", gas_coerente(&g), 1, 0);
 	/* passi uniformi: invariante a ogni passo; ogni passo sposta al piu' di 1 */
-	int p = 0, invariante = 1, salto_ok = 1;
+	int invariante = 1, salto_ok = 1, rif_somma = 0;
 	long T = 200000;
 	int *O0 = malloc(sizeof(int) * g.npart * g.dim);
 	for (long t = 0; t < T; t++) {
-		memcpy(O0, O, sizeof(int) * g.npart * g.dim);
-		p = passo_gas(&g, Q, O, p);
+		memcpy(O0, g.O, sizeof(int) * g.npart * g.dim);
+		rif_somma += passo_gas(&g);
 		int mossi = 0;
-		for (int i = 0; i < g.npart * g.dim; i++) if (O[i] != O0[i]) { mossi++; int dd = abs(O[i] - O0[i]); if (dd != 1 && dd != g.lato - 1) salto_ok = 0; }
+		for (int i = 0; i < g.npart * g.dim; i++) if (g.O[i] != O0[i]) { mossi++; int dd = abs(g.O[i] - O0[i]); if (dd != 1 && dd != g.lato - 1) salto_ok = 0; }
 		if (mossi > 1) salto_ok = 0;
-		if (t % 5000 == 0 && !gas_coerente(&g, Q, O)) invariante = 0;
+		if (t % 5000 == 0 && !gas_coerente(&g)) invariante = 0;
 	}
-	controllo("passo_gas: Q e O restano coerenti", invariante && gas_coerente(&g, Q, O), 1, 0);
+	controllo("passo_gas: Q e O restano coerenti", invariante && gas_coerente(&g), 1, 0);
 	controllo("passo_gas: ogni passo sposta una coordinata di 1 (periodico)", salto_ok, 1, 0);
-	double acc = (double)(T - p) / T, teo = 1 - (g.npart - 1) / (double)(gas_siti(&g) - 1);
+	controllo("passo_gas: g.rifiutate = somma dei valori restituiti", (double)g.rifiutate, (double)rif_somma, 0);
+	double acc = (double)(T - g.rifiutate) / T, teo = 1 - (g.npart - 1) / (double)(gas_siti(&g) - 1);
 	controllo("passo_gas: frazione accettata = teorica 1-(N-1)/(L^D-1) (entro 0.01)", fabs(acc - teo) < 0.01, 1, 0);
-	/* mosse pesate con potenziale nullo = uniformi */
-	genera_oggetti(&g, Q, O);
-	p = 0; for (long t = 0; t < T; t++) p = passo_gas_pesato(&g, Q, O, p);
-	acc = (double)(T - p) / T;
+	/* mosse pesate con potenziale nullo = uniformi; genera_oggetti azzera il contatore e riusa gli array */
+	int *Q_prima = g.Q;
+	genera_oggetti(&g);
+	controllo("genera_oggetti due volte: riusa gli array e azzera il contatore", g.Q == Q_prima && g.rifiutate == 0, 1, 0);
+	for (long t = 0; t < T; t++) passo_gas_pesato(&g);
+	acc = (double)(T - g.rifiutate) / T;
 	controllo("passo_gas_pesato senza potenziale: frazione accettata teorica", fabs(acc - teo) < 0.01, 1, 0);
-	controllo("passo_gas_pesato: coerente", gas_coerente(&g, Q, O), 1, 0);
+	controllo("passo_gas_pesato: coerente", gas_coerente(&g), 1, 0);
 	/* con potenziale parabolico le particelle si addensano al centro: raggio medio dimezza */
-	gas_t gp = {2, 30, 50, 0.05, V_parabolico, NULL};   /* come gasret1.c */
-	int *Qp = calloc((size_t)gas_siti(&gp), sizeof(int));
-	int *Op = malloc(sizeof(int) * gp.npart * gp.dim);
-	genera_oggetti(&gp, Qp, Op);
+	gas_t gp = {2, 30, 50, 0.05, V_parabolico, NULL, NULL, NULL, 0};   /* come gasret1.c */
+	genera_oggetti(&gp);
 	double r0 = 0, r1 = 0;
-	for (int n = 0; n < gp.npart; n++) r0 += hypot(Op[2 * n] - 15, Op[2 * n + 1] - 15) / gp.npart;
-	p = 0; for (long t = 0; t < 400000; t++) p = passo_gas_pesato(&gp, Qp, Op, p);
-	for (int n = 0; n < gp.npart; n++) r1 += hypot(Op[2 * n] - 15, Op[2 * n + 1] - 15) / gp.npart;
+	for (int n = 0; n < gp.npart; n++) r0 += hypot(gp.O[2 * n] - 15, gp.O[2 * n + 1] - 15) / gp.npart;
+	for (long t = 0; t < 400000; t++) passo_gas_pesato(&gp);
+	for (int n = 0; n < gp.npart; n++) r1 += hypot(gp.O[2 * n] - 15, gp.O[2 * n + 1] - 15) / gp.npart;
 	controllo("potenziale parabolico: raggio medio finale < 60% di quello iniziale", r1 < 0.6 * r0, 1, 0);
-	controllo("potenziale parabolico: coerente", gas_coerente(&gp, Qp, Op), 1, 0);
+	controllo("potenziale parabolico: coerente", gas_coerente(&gp), 1, 0);
 	/* potenziale a guscio: le particelle si portano vicino al raggio L/(2 sqrt2) = 10.6 per L=30 */
-	gas_t gg = {2, 30, 50, 0.05, V_guscio, NULL};
-	genera_oggetti(&gg, Qp, Op);
-	p = 0; for (long t = 0; t < 400000; t++) p = passo_gas_pesato(&gg, Qp, Op, p);
-	r1 = 0; for (int n = 0; n < gg.npart; n++) r1 += hypot(Op[2 * n] - 15, Op[2 * n + 1] - 15) / gg.npart;
+	gas_t gg = {2, 30, 50, 0.05, V_guscio, NULL, NULL, NULL, 0};
+	genera_oggetti(&gg);
+	for (long t = 0; t < 400000; t++) passo_gas_pesato(&gg);
+	r1 = 0; for (int n = 0; n < gg.npart; n++) r1 += hypot(gg.O[2 * n] - 15, gg.O[2 * n + 1] - 15) / gg.npart;
 	controllo("potenziale a guscio: raggio medio vicino a L/(2 sqrt2)=10.6 (entro 1.5)", fabs(r1 - 30 / (2 * sqrt(2.0))) < 1.5, 1, 0);
-	/* campo rotore: componente tangenziale > 0 e coerenza */
-	gas_t gf = {2, 30, 50, 0.05, V_guscio, f_rotore};
-	genera_oggetti(&gf, Qp, Op);
-	p = 0; for (long t = 0; t < 20000; t++) p = passo_gas_pesato(&gf, Qp, Op, p);
-	controllo("campo rotore: coerente", gas_coerente(&gf, Qp, Op), 1, 0);
+	/* campo rotore: coerenza */
+	gas_t gf = {2, 30, 50, 0.05, V_guscio, f_rotore, NULL, NULL, 0};
+	genera_oggetti(&gf);
+	for (long t = 0; t < 20000; t++) passo_gas_pesato(&gf);
+	controllo("campo rotore: coerente", gas_coerente(&gf), 1, 0);
 	/* scrittura frame: D righe di N valori e riga vuota; rilettura = O */
 	FILE *fp = fopen("/tmp/mialib_gas.txt", "w");
-	scrivi_posizioni(&g, fp, O); fclose(fp);
+	scrivi_posizioni(&g, fp); fclose(fp);
 	fp = fopen("/tmp/mialib_gas.txt", "r");
 	int rilettura = 1, v;
-	for (int j = 0; j < g.dim; j++) for (int n = 0; n < g.npart; n++) { if (fscanf(fp, "%d", &v) != 1 || v != O[n * g.dim + j]) rilettura = 0; }
+	for (int j = 0; j < g.dim; j++) for (int n = 0; n < g.npart; n++) { if (fscanf(fp, "%d", &v) != 1 || v != g.O[n * g.dim + j]) rilettura = 0; }
 	fclose(fp); remove("/tmp/mialib_gas.txt");
 	controllo("scrivi_posizioni: rilettura uguale alle posizioni", rilettura, 1, 0);
-	/* D=3 e D=4 (gasretV.c usa D=4): coerenza */
-	gas_t g4 = {4, 6, 500, 0, NULL, NULL};
-	int *Q4 = calloc((size_t)gas_siti(&g4), sizeof(int)); int *O4 = malloc(sizeof(int) * 500 * 4);
-	genera_oggetti(&g4, Q4, O4); p = 0; for (long t = 0; t < 100000; t++) p = passo_gas(&g4, Q4, O4, p);
-	controllo("D=4, L=6, N=500: coerente dopo 100000 passi", gas_coerente(&g4, Q4, O4), 1, 0);
+	/* D=4 (gasretV.c usa D=4): coerenza */
+	gas_t g4 = {4, 6, 500, 0, NULL, NULL, NULL, NULL, 0};
+	genera_oggetti(&g4);
+	for (long t = 0; t < 100000; t++) passo_gas(&g4);
+	controllo("D=4, L=6, N=500: coerente dopo 100000 passi", gas_coerente(&g4), 1, 0);
 	controllo("gas_siti(D=4,L=6)=1296", gas_siti(&g4), 1296, 0);
-	free(Q); free(O); free(O0); free(Qp); free(Op); free(Q4); free(O4);
+	gas_libera(&g4);
+	controllo("gas_libera: Q e O tornano NULL", g4.Q == NULL && g4.O == NULL, 1, 0);
+	gas_libera(&g); gas_libera(&gp); gas_libera(&gg); gas_libera(&gf); free(O0);
 }
 
 /* --- gruppo 4: cluster D-dimensionali --- */

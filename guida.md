@@ -2,7 +2,7 @@
 
 Le due librerie raccolgono le mie funzioni principali dai 116 programmi del progetto "Librerie".
 Nomi, stile e commenti sono quelli originali. Le copie ripetute sono fuse in una.
-Ogni libreria è divisa in sotto-librerie (sezione 1); un file "ombrello" le riunisce tutte.
+Ogni libreria è divisa in cartelle come i miei programmi (sezione 1); un file "ombrello" le riunisce tutte.
 Dove ho dovuto generalizzare c'è la dicitura **GENERALIZZATA** (vedi sezione 5).
 
 I nomi dei file di origine sono abbinamenti **non verificati** (i documenti non riportano il nome del file).
@@ -50,46 +50,39 @@ Note C su sistemi senza segnali (WASI/a-Shell): `<signal.h>` non viene incluso e
 |---|---|---|
 | Cartella | `include/mialib/` (header-only) | `mialib/` (pacchetto) |
 | Tutto | `#include <mialib/mialib.h>` | `import mialib as m` |
-| Una parte sola | `#include <mialib/integratori.h>` | `from mialib.termo import propaga` |
+| Una parte sola | `#include <mialib/eser3/integratori.h>` | `from mialib.termo import propaga` (anche `mialib.termo.termo`) |
 | Compilare | `gcc -std=c11 -Iinclude prog.c -o prog -lm` | niente (cartella `mialib/` accanto ai programmi) |
 | Dipendenze | solo libreria standard | `my_lib_santanastasio.py` (la tua, nella stessa cartella), numpy, matplotlib; scipy (`fit`, `fit_cost`); opencv (solo pixel art) |
 
+**Non serve scrivere nessuna cartella.** Le cartelle ordinano soltanto i file, nell'ordine dei miei programmi (`base`, `eser2` ... `eser8`, `termo`, `pixel`). Per usare una funzione basta `#include <mialib/mialib.h>` in C e `import mialib as m` in Python, poi `m.nome_funzione(...)`. I **vecchi percorsi** (`<mialib/integratori.h>`, `mialib.grafici`, `mialib.errori`, ...) funzionano ancora: in C sono file di una riga che rimandano al nuovo, in Python sono lo stesso modulo (non una copia).
+
+### Argomenti facoltativi e valori predefiniti
+
+- **Funzioni uguali alle mie:** stessi argomenti dei miei programmi.
+- **Funzioni ricavate dai miei programmi:** meno argomenti possibile, con gli ultimi (o i campi con nome) facoltativi, come in `init_grid(Q,mode[,param])` e `pr(Q,D,c[,v])`.
+  - `RK4(t,x,v,dt,T,p,f,en,nome)` ha ancora 9 argomenti. Con altri numeri di argomenti si scrivono i campi con nome e gli altri hanno un valore predefinito: `RK4(.x=1, .f=f)` (vale per `EC`, `E`, `VER`, `RK4`).
+  - `random_walk_lrand48(nome,passi[,seed])`, `random_walk_ensemble_lcg(nome,passi[,seed])`, `random_walk_ensemble_lcg_2D(nome,passi[,seed[,ogni]])`.
+  - `EC_n/E_n/VER_n/RK4_n(s,t,x,v[,nome])`: senza nome scrivono `cromer.txt`, `eulero.txt`, `verlet.txt`, `RK4.txt`, quelli che leggono i grafici Python.
+  - **Gas:** `Q`, `O` e il contatore dei rifiuti sono dentro `gas_t`: `genera_oggetti(&g)`, `passo_gas(&g)`, `gas_libera(&g)`. Cluster e Life in D dimensioni mantengono gli array tra gli argomenti, perché con argomenti diversi danno risultati diversi (es. due etichettature da confrontare, `cambi=NULL`).
+  - `fit_lineare_fss(...,&r)` e `fit_potenza_log(...,&r)`: i risultati escono in una struttura (`fit_fss_t`, `fit_pot_t`).
+
 ### Sotto-librerie
 
-| C (`include/mialib/`) | Contenuto |
-|---|---|
-| `comune.h` | macro di compatibilità e include standard (inclusa da tutti) |
-| `array.h` | `media`, `ordina`, `stampa` |
-| `vettori.h` | `struct vec`, `xvec`, `ovec` |
-| `fourier.h` | `trsf` |
-| `integratori.h` | `EC`, `E`, `VER`, `RK4` |
-| `rng.h` | `rng_t`, `splitmix64`, `rimescola`, ecc. |
-| `numeri.h` | **NUOVO** `primi`, `ccr`, `base_a_10`, `base_da_10`, `periodo_lcg` |
-| `casuale.h` | **NUOVO** random walk 1D/2D (`random_walk_lrand48`, `random_walk_ensemble_lcg`, `_2D`) |
-| `benchmark.h` | **NUOVO** `benchmark_matrix`, `benchmark_math` |
-| `nbody.h` | **NUOVO** N corpi gravitazionali in 2D/3D: `EC_n`, `E_n`, `VER_n`, `RK4_n`, `acc_n`, `en_n` |
-| `gas.h` | **NUOVO** gas reticolare a esclusione in D dimensioni (`passo_gas`, potenziali, campo) |
-| `cluster.h` | **NUOVO** cluster di percolazione in D dimensioni (etichette, dimensioni, spanning, S) |
-| `lifed.h` | **NUOVO** Game of Life in D dimensioni (`life_passo`, `life_evolvi`, scrittura frame) |
-| `oscillatori.h` | **NUOVO** pendolo, oscillatore armonico, Van der Pol per `EC/E/VER/RK4` |
-| `terminale.h` | `ask_*`, ANSI, Ctrl+C, `ora_secondi` |
-| `life.h` | Game of Life 2D |
-| `percolazione.h` | `nu_teorico`, `pc_teorico`, fit; con `MIALIB_PERCOLAZIONE` anche i tre algoritmi (include `rng.h`) |
-| `reticolo.h` | solo con `MIALIB_RETICOLO` |
-| `mialib.h` | ombrello: include tutte le precedenti |
+| Cartella | C (`include/mialib/<cartella>/`) | Python (`mialib/<cartella>/`) |
+|---|---|---|
+| `base` | `comune`, `piattaforma` (macro e sistema), `array` (`media`, `ordina`, `stampa`), `vettori` (`xvec`, `ovec`), `fourier` (`trsf`), `rng`, `benchmark`, `terminale` (`ask_*`, Ctrl+C, `ora_secondi`), `life` (Life 2D) | `terminale` (`ask_*`), `life` (`init_grid`, `count_neighbors`, `step`), `benchmark` |
+| `eser1` | | `grafici`: `creazione_cartelle`, `carica_dati`, `grafico_k_dt` |
+| `eser2` | `numeri`: `primi`, `ccr`, `base_a_10`, `base_da_10`, `periodo_lcg` | |
+| `eser3` | `integratori` (`EC`, `E`, `VER`, `RK4`), `oscillatori` (pendolo, armonico, Van der Pol) | `grafici`: confronto tra integratori |
+| `eser4` | `nbody`: N corpi gravitazionali (`EC_n`, `E_n`, `VER_n`, `RK4_n`, `acc_n`, `en_n`) | `grafici`: `carica_orbite`, `grafico_orbite` |
+| `eser5` | `casuale`: random walk 1D/2D | `grafici`: `grafico_random_walk_1D/_2D` |
+| `eser6` | `gas`: gas reticolare a esclusione (`passo_gas`, potenziali, campo) | `animazioni`: `carica_gasret`, `anima_gas` |
+| `eser7` | `cluster` (etichette, dimensioni, spanning, S), `percolazione` (`nu_teorico`, `pc_teorico`, fit; con `MIALIB_PERCOLAZIONE` i tre algoritmi 2D) | `percolazione` (`nelder_mead`, `dispersione_collapse_*`), `grafici` (`grafico_S_pc`), `animazioni` (cluster) |
+| `eser8` | `lifed` (Life in D dimensioni), `reticolo` (solo con `MIALIB_RETICOLO`: `pr`, `init_grid`, ...) | `animazioni`: Life 2D/3D, `life.bin`, GIF |
+| `termo` (PP4, PP5) | | `errori` (`stampa`, `cifre`, `fit`, `fit_cost`, `grafico_residui`; richiede `my_lib_santanastasio.py`), `termo` (`leggi`, `leggi4`, `modello`, `propaga`, `serie_sintetica`, file) |
+| `pixel` | | `pixel` (pixel art, serve opencv), `numerica` (`project_3d_to_2d`, `gelu`, `sigmoid`, ...) |
 
-| Python (`mialib/`) | Contenuto |
-|---|---|
-| `errori.py` | `stampa`, `cifre`, `fit`, `fit_cost`, `grafico_residui` (richiede `my_lib_santanastasio.py`) |
-| `termo.py` | `leggi`, `leggi4`, `modello`, `propaga`, `serie_sintetica`, file |
-| `terminale.py` | `ask_int`, `ask_float`, `ask_bool`, `ask_char` |
-| `life.py` | `init_grid`, `count_neighbors`, `step` |
-| `percolazione.py` | `nelder_mead`, `dispersione_collapse_*`, tabelle |
-| `pixel.py` | pixel art (serve opencv) |
-| `numerica.py` | `project_3d_to_2d`, `gelu`, `sigmoid`, ecc. |
-| `grafici.py` | **NUOVO** grafici dei file scritti dal C: random walk, orbite, confronto integratori, k/dt, S(p) e pc |
-| `animazioni.py` | **NUOVO** gas, cluster, Life 2D/3D (animazioni, `life.bin`, GIF) |
-| `benchmark.py` | **NUOVO** `benchmark_matrix`, `benchmark_math` |
+Il file `mialib.h` (C) e il pacchetto `mialib` (Python) riuniscono tutto. I nomi dei programmi di origine sono abbinamenti non verificati.
 
 Se manca `my_lib_santanastasio.py`, `import mialib` funziona lo stesso ma dà un avviso e `errori` non viene caricata.
 
@@ -142,15 +135,15 @@ m.stampa("m", mm, sm, "u")          # stampa  m = (1.99 +/- 0.09 ) u [4.5%]
 | `MIALIB_PERCOLAZIONE` | `genera_reticolo`, `ris_alloca/azzera/registra/libera`, `ws_alloca/libera`, `alg_burning_bfs`, `alg_4puntatori`, `alg_union_find`, `typedef algoritmo_fn` | tre algoritmi con la stessa interfaccia: `alg(g,&ws,&risultato)` | `percolazione_algoritmi.h` |
 
 | Numeri (**NUOVO**, eser) | `primi(c,d)`, `ccr(n)`, `base_a_10(b,n,cifre)`, `base_da_10(s,l,cifre)`, `periodo_lcg(a,b,m,seed)` | numeri primi fino a `c`; numero di cifre; cambi di base; periodo di un generatore congruenziale | `eser2/*.c` |
-| Casuale (**NUOVO**) | `random_walk_lrand48(nome,L,seed)`, `random_walk_ensemble_lcg(nome,L,seed)`, `random_walk_ensemble_lcg_2D(nome,L,seed,ogni)` | camminate casuali: una sola, o medie su 5000 camminatori; file di testo per i grafici | `eser5/random*.c` |
+| Casuale (**NUOVO**) | `random_walk_lrand48(nome,passi[,seed])`, `random_walk_ensemble_lcg(nome,passi[,seed])`, `random_walk_ensemble_lcg_2D(nome,passi[,seed[,ogni]])` | camminate casuali: una sola, o medie su 5000 camminatori; file di testo per i grafici | `eser5/random*.c` |
 | Benchmark (**NUOVO**) | `benchmark_matrix(n)`, `benchmark_math(n)` | tempo di una moltiplicazione di matrici e di un ciclo sin·cos+sqrt; stampano e restituiscono i secondi | `benchmark.c` |
-| N corpi (**NUOVO**) | `ncorpi_t`, `acc_n`, `en_n`, `scrivi_ncorpi`, `EC_n`, `E_n`, `VER_n`, `RK4_n` | gravità tra `nc` corpi in `dim` dimensioni; stessi integratori, una riga per corpo e istante | `eser4/orbite*.c` |
-| Gas reticolare (**NUOVO**) | `gas_t`, `genera_oggetti`, `passo_gas`, `passo_gas_pesato`, `V_sella`, `V_parabolico`, `V_guscio`, `f_rotore`, `scrivi_posizioni`, `stampa_posizioni`, `stampa_statistica_rifiuti` | particelle a esclusione su reticolo periodico, con potenziale/campo facoltativi | `eser6/gasret*.c` |
+| N corpi (**NUOVO**) | `ncorpi_t`, `acc_n`, `en_n`, `scrivi_ncorpi`, `EC_n`, `E_n`, `VER_n`, `RK4_n` (`s,t,x,v[,nome]`) | gravità tra `nc` corpi in `dim` dimensioni; stessi integratori, una riga per corpo e istante | `eser4/orbite*.c` |
+| Gas reticolare (**NUOVO**) | `gas_t`, `genera_oggetti(&g)`, `gas_libera(&g)`, `passo_gas(&g)`, `passo_gas_pesato`, `V_sella`, `V_parabolico`, `V_guscio`, `f_rotore`, `scrivi_posizioni`, `stampa_posizioni`, `stampa_statistica_rifiuti` | particelle a esclusione su reticolo periodico, con potenziale/campo facoltativi | `eser6/gasret*.c` |
 | Cluster D-dim (**NUOVO**) | `retd_t`, `riempi_casuale`, `etichetta_minimo`, `etichetta_puntatori`, `dimensioni_cluster`, `cluster_attraversanti`, `S_cluster` | etichettatura dei cluster, dimensioni, cluster che attraversano, S | `eser7/cluster*.c` |
 | Life D-dim (**NUOVO**) | `life_riempi`, `life_passo`, `life_vive`, `life_evolvi`, `life_scrivi_frame` | Life in D dimensioni (vicinato di Moore, regola B3/S23), arresto automatico, frame su file | `eser8/life*.c` |
 | Oscillatori (**NUOVO**) | `osc` (parametri), `osc_acc_pendolo`, `osc_acc_armonico`, `osc_acc_vdp`, `osc_en_pendolo`, `osc_en_armonico` | funzioni `f` ed `en` pronte per `EC/E/VER/RK4` | `eser3/*.c` |
 
-Firma degli integratori: `EC(t,x,v,dt,T,p,f,en,"file.txt")`, con `double f(double x,double v,double t)` e `double en(double x,double v)`.
+Firma degli integratori: `EC(t,x,v,dt,T,p,f,en,"file.txt")`, con `double f(double x,double v,double t)` e `double en(double x,double v)`. Con i nomi dei campi e i valori predefiniti: `EC(.x=1, .f=f)`.
 
 Esempio (oscillatore armonico):
 
@@ -240,14 +233,16 @@ Ogni controllo è provato due volte: con il valore atteso giusto deve passare, c
 
 | Test | Esito | Metodo diverso usato per controllare |
 |---|---|---|
-| `test_mialib.py` | **42 su 42** verificati | `numpy.polyfit` (fit lineare), derivata numerica (`d_gelu`), calcolo a mano (laccio, Life, cifre) |
-| `test_mialib.c` | **43 su 43** verificati | soluzione analitica `cos(t)` (integratori), calcolo a mano (vettori, Life), `scipy.ndimage.label` |
+| `test_mialib.py` | **53 su 53** verificati (di cui 11 sui vecchi percorsi: stessa funzione, non copia) | `numpy.polyfit` (fit lineare), derivata numerica (`d_gelu`), calcolo a mano (laccio, Life, cifre) |
+| `test_mialib.c` | **51 su 51** verificati (anche integratori con i nomi dei campi e valori predefiniti, fit con struttura) | soluzione analitica `cos(t)` (integratori), calcolo a mano (vettori, Life), `scipy.ndimage.label` |
 | Percolazione C vs scipy | **20 su 20** reticoli concordano | cluster, massimo e percolazione ricalcolati con scipy; con dati alterati falliscono 20 su 20 |
 | Blocco `MIALIB_RETICOLO` | 5 conteggi corretti | ipercubo 125, ottaedro 6, random 72, `powint`, `i0` |
-| `test_eser.c` (**NUOVO**) | **103 su 103** verificati | passi di Life contro un calcolo diretto (D=2,3,4), cluster contro una ricerca in ampiezza indipendente (300 reticoli) e contro scipy (20 su 20), orbite ed energia (RK4, Verlet), medie dei random walk (<x²>≈t, <r²>≈2t), accettazione del gas contro la teoria |
+| `test_eser.c` (**NUOVO**) | **115 su 115** verificati | passi di Life contro un calcolo diretto (D=2,3,4), cluster contro una ricerca in ampiezza indipendente (300 reticoli) e contro scipy (20 su 20), orbite ed energia (RK4, Verlet), medie dei random walk (<x²>≈t, <r²>≈2t), accettazione del gas contro la teoria |
 | `test_eser.py` (**NUOVO**) | **37 su 37** verificati | grafici e animazioni su file sintetici e su file scritti dal C (senza schermo, backend Agg): forme, dati disegnati, file salvati, `life.bin`, GIF |
 
 Compilazione: `gcc -Wall -Wextra -std=c11 -Iinclude` senza avvisi, nelle tre configurazioni (base, `MIALIB_RETICOLO`, `MIALIB_PERCOLAZIONE`).
+
+Dopo il riordino in cartelle (provato, versione 0.3.0): `test_mialib.c` 51 su 51, `test_eser.c` 115 su 115, `test_reticolo.c` (`pr`: v=-1,0,1,2, v fuori colonne, Q[][1] e Q[][4]) e `test_percorsi.c` (vecchi e nuovi percorsi di tutti i 19 header) con gcc (`-std=gnu99`) e clang (`-std=c11`), tutti con `-Wall -Wextra -Wpedantic -Werror`, e con ASan + UBSan; `test_mialib.py` 53 su 53 e `test_eser.py` 37 su 37. Il test dei percorsi fallisce se si toglie un rimando. Nei test Python la libreria del corso è sostituita da un'imitazione scritta solo per la prova.
 
 Dopo la divisione in sotto-librerie (provato): le 50 definizioni Python sono identiche alle precedenti; tutte le righe del C sono presenti nei 10 header (controllo per righe); `test_mialib.c` 43 su 43 con gcc, clang, `-O2 -std=gnu99` e ASan+UBSan; `test_mialib.py` 42 su 42 (due volte); ogni header compila da solo; blocco `MIALIB_RETICOLO` ancora 72, 125, 6, 81. Nessun nome o percorso personale nei file.
 
