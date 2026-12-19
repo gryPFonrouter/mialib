@@ -39,34 +39,41 @@ static void i0(int *a,int l){
 		a[i]=0;
 }
 
-// stampa ricorsiva della griglia D-dimensionale (o = occupata, . = libera); chiamata: pr(Q, D, c) con int c[D]
-static void pr(int *Q, int d, int *c){
-	for(int r=0;r<d;r++)
-	    printf("\n");
-	for(int r=0;r<d;r++)
+// stampa ricorsiva della griglia D-dimensionale (versione fedele all'originale, Q[][3] come nelle init_*)
+//   pr(Q, D, c)          stampa " o " (occupata: Q[q][0] != 0) oppure " . " (libera)
+//   pr(Q, D, c, tutto)   con tutto=1 stampa invece direttamente Q[q][0], Q[q][1], Q[q][2] di ogni cella
+// c = array di D int di lavoro. Nell'originale le potenze di L stavano in un array globale l[]: qui si usa powint(L,i).
+static void pr_param(int Q[][3], int d, int *c, int tutto){
+	for(int i=0;i<d;i++)
 	    printf("* ");
 	printf("#d=%d \t\t",d);
 	d--;
-	if(d<=0){
+	if(d>0){
 		for(int j=0;j<L;j++){
-			int q=0;
+			c[d]=j;
+			for(int i=0;i<d;i++)
+	  			printf("\n");
+			printf("#j=%d",j);
+	  	  	pr_param(Q,d,c,tutto);
+	  	}
+	}else{
+	for(int j=0;j<L;j++){
+			int q=0;												//indice lineare
 			c[d]=j;
 			for(int i=0;i<D;i++){
-			q+=c[i]*powint(L,i);
-			//printf("q=%d c[i]=%d i=%d",q,c[i],i);
+    			q+=c[i]*powint(L,i);
+    		}
+		    if(tutto) printf(" (%d %d %d) ",Q[q][0],Q[q][1],Q[q][2]);
+		    else if(Q[q][0]) printf(" o ");
+		    else printf(" . ");
 		}
-		    //printf("%d   ",Q[q]);
-		    if(Q[q]) printf("o   ");
-		    else printf(".   ");
-		}
-	}else{
-		for(int j=0;j<L;j++){
-			c[d]=j;
-			printf("\n #j=%d",j);
-	  	  	pr(Q,d,c);
-	  	}
 	}
 }
+
+#define pr_3(Q, d, c) pr_param((Q), (d), (c), 0)
+#define pr_4(Q, d, c, tutto) pr_param((Q), (d), (c), (tutto))
+#define GET_PR(_1, _2, _3, _4, NAME, ...) NAME
+#define pr(...) GET_PR(__VA_ARGS__, pr_4, pr_3)(__VA_ARGS__)
 
 /* Le init_* riempiono Q[cella][0] = 1 (Q e' un array di int[3]; vedi eser8/init_grid.h) */
 

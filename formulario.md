@@ -932,15 +932,18 @@ int powint(int a, int b)   void i0(int *a, int l)
 **Cosa fa:** Potenza intera; azzeramento di un array.
 
 ```
-void pr(int *Q, int d, int *c)
+void pr(int Q[][3], int d, int *c)   void pr(int Q[][3], int d, int *c, int tutto)
 ```
 | Posto | Cosa inserire |
 |---|---|
-| `Q` | griglia |
+| `Q` | griglia int (*Q)[3], la stessa delle init_* |
 | `d` | dimensioni da stampare (chiama con d = D) |
 | `c` | array di D int di lavoro |
+| `tutto` | facoltativo (default 0): 0 = stampa " o " (Q[q][0] diverso da 0) o " . "; 1 = stampa per ogni cella (Q[q][0] Q[q][1] Q[q][2]) |
 
-**Cosa fa:** Stampa ricorsiva della griglia (o = occupata, . = libera).
+**Cosa fa:** Stampa ricorsiva della griglia D-dimensionale, fedele alla mia versione originale (con #d=, #j= e gli a capo). pr(Q,D,c) e' una macro che chiama pr_param(Q,D,c,0).
+
+**Esempio:** `int c[D]; pr(Q,D,c);   pr(Q,D,c,1);`
 
 ```
 void init_grid_param(int (*Q)[3], int mode, int param)
