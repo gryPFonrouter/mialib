@@ -138,7 +138,7 @@ m.stampa("m", mm, sm, "u")          # stampa  m = (1.99 +/- 0.09 ) u [4.5%]
 | Tempo | `ora_secondi()` | tempo monotonico in secondi | `benchmark_tempi.c` |
 | Life 2D | `count_neighbors`, `step`, `init_casuale_esatta` | regola B3/S23, bordi toroidali (`wrap=1`) o chiusi | `game_of_life.c` |
 | Percolazione (analisi) | `nu_teorico(D)`, `pc_teorico(D)`, `fit_lineare_fss(...)`, `fit_potenza_log(...)` | valori noti per D=1..6; fit `pc(L)=pc_inf + a L^(-1/nu)`; fit di leggi di potenza in scala log-log | `cluster_eser7*.c` |
-| `MIALIB_RETICOLO` | `powint`, `i0`, `pr(Q,D,c[,tutto])`, `init_random`, `init_acorn`, `init_glider_gun`, `init_frame`, `init_hypercube`, `init_octahedron_still`, `init_grid(Q,mode[,param])` | reticolo D-dim: indice `q = sum c[i]*L^i`; stampa ricorsiva (con `tutto=1` stampa anche `Q[q][0..2]`); configurazioni iniziali del Life | `eser6/gasret*.c`, `init_grid.h` |
+| `MIALIB_RETICOLO` | `powint`, `i0`, `pr(Q,D,c[,v])`, `init_random`, `init_acorn`, `init_glider_gun`, `init_frame`, `init_hypercube`, `init_octahedron_still`, `init_grid(Q,mode[,param])` | reticolo D-dim: indice `q = sum c[i]*L^i`; stampa ricorsiva (con `v=1` stampa il valore `Q[q][0]` al posto di `o` e `.`; `Q` può avere qualsiasi numero di colonne); configurazioni iniziali del Life | `eser6/gasret*.c`, `init_grid.h` |
 | `MIALIB_PERCOLAZIONE` | `genera_reticolo`, `ris_alloca/azzera/registra/libera`, `ws_alloca/libera`, `alg_burning_bfs`, `alg_4puntatori`, `alg_union_find`, `typedef algoritmo_fn` | tre algoritmi con la stessa interfaccia: `alg(g,&ws,&risultato)` | `percolazione_algoritmi.h` |
 
 | Numeri (**NUOVO**, eser) | `primi(c,d)`, `ccr(n)`, `base_a_10(b,n,cifre)`, `base_da_10(s,l,cifre)`, `periodo_lcg(a,b,m,seed)` | numeri primi fino a `c`; numero di cifre; cambi di base; periodo di un generatore congruenziale | `eser2/*.c` |
@@ -227,7 +227,7 @@ Sono programmi interi o blocchi lunghi, non funzioni riusabili. Restano nei docu
 
 - `eser3` (documento 48, macro `opv`): non compila. Le versioni con `EC/E/VER` globali ricalcolavano `E0` a ogni passo (la colonna 4 era la variazione *per passo*, non rispetto all'energia iniziale). Nella libreria è rispetto a `E0`, come in `eser3.c` e `eser3v.c`.
 - `eser7/cluster*.c`: `calloc` con dimensioni sbagliate nei documenti 59 e 60; `free(Q)` dentro un ciclo nel documento 74.
-- `pr` nel documento 41 ricorre senza condizione di arresto: la versione attuale è quella tua (`d>0` come arresto, `Q[][3]`), con l'opzione `tutto` aggiunta.
+- `pr` nel documento 41 ricorre senza condizione di arresto: la versione attuale è quella tua (`d>0` come arresto); `Q[][n]` con `n` qualsiasi (la macro ricava `n` con `sizeof`) e opzione `v` per stampare `Q[q][0]`.
 - Random walk (`random.c`): divisione intera e overflow con segno in `my2`/`r`: **corretti** (`uint64_t`, divisione in virgola mobile).
 - `orbite.c` (primo originale): il segno della forza era repulsivo; in `nbody.h` è attrattivo. L'energia iniziale `E0` veniva ricalcolata a ogni passo: ora è fissa.
 - `grafico3.py`/`GOgrafico3.py`: `plot(..., s=1)` non è valido e le curve "RK4" usavano i dati di Cromer: **corretti** in `grafico_confronto_2x3`. `plt.savefig` dopo `plt.show()` salvava figure vuote: ora si salva prima.

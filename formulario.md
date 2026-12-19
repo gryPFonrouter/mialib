@@ -932,16 +932,16 @@ int powint(int a, int b)   void i0(int *a, int l)
 **Cosa fa:** Potenza intera; azzeramento di un array.
 
 ```
-void pr(int Q[][3], int d, int *c)   void pr(int Q[][3], int d, int *c, int tutto)
+pr(Q, d, c)   pr(Q, d, c, v)      (macro; la funzione vera e' void pr_param(int *Q, int ncol, int d, int *c, int v))
 ```
 | Posto | Cosa inserire |
 |---|---|
-| `Q` | griglia int (*Q)[3], la stessa delle init_* |
+| `Q` | griglia con un numero qualsiasi di colonne (Q[][1], Q[][3], Q[][D+2]...): pr usa solo la colonna 0, Q[q][0] |
 | `d` | dimensioni da stampare (chiama con d = D) |
 | `c` | array di D int di lavoro |
-| `tutto` | facoltativo (default 0): 0 = stampa " o " (Q[q][0] diverso da 0) o " . "; 1 = stampa per ogni cella (Q[q][0] Q[q][1] Q[q][2]) |
+| `v` | facoltativo (default 0): 0 = stampa " o " (Q[q][0] diverso da 0) o " . "; 1 = stampa il valore Q[q][0] di ogni cella |
 
-**Cosa fa:** Stampa ricorsiva della griglia D-dimensionale, fedele alla mia versione originale (con #d=, #j= e gli a capo). pr(Q,D,c) e' una macro che chiama pr_param(Q,D,c,0).
+**Cosa fa:** Stampa ricorsiva della griglia D-dimensionale, fedele alla mia versione originale (con #d=, #j= e gli a capo). Il numero di colonne di Q lo ricava la macro da sola (sizeof), quindi la stessa pr va bene per Q[][1] e per Q[][3].
 
 **Esempio:** `int c[D]; pr(Q,D,c);   pr(Q,D,c,1);`
 
