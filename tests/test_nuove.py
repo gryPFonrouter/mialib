@@ -45,5 +45,27 @@ b = fss.bootstrap_collapse(curve, 0.585, 1.3, 1.75, n=20)
 prova("collapse pc", abs(b["pc"] - 0.59) < 0.005)
 prova("collapse gnu", abs(b["gamma_nu"] - 1.79) < 0.05)
 
+# ---- blocco 2: laboratorio
+from mialib.termo import lab
+m, e, chi2, nd, pv = lab.combina([10, 12], [1, 1])
+prova("combina", abs(m - 11) < 1e-12 and abs(chi2 - 2) < 1e-12 and abs(e - 1) < 1e-12 and nd == 1)
+prova("combina alterato", abs(lab.combina([10, 12], [1, 2])[0] - 11) > 0.5)
+mu, sd = lab.monte_carlo(lambda a, b: a + b, [1, 2], [0.3, 0.4], N=200000)
+prova("monte_carlo", abs(mu - 3) < 0.01 and abs(sd - 0.5) < 0.01)
+prova("monte_carlo dict", abs(lab.monte_carlo(lambda v: 2 * v["a"], {"a": 1}, {"a": 0.1})[1] - 0.2) < 0.005)
+prova("fmt", lab.fmt(3.14159, 0.0123) == "3.142 ± 0.012")
+prova("fmt grande", lab.fmt(12345, 230) == "12340 ± 230")
+prova("fmt riporto", lab.fmt(1.0, 0.0996) == "1.00 ± 0.10")
+dati = np.round(np.random.default_rng(1).normal(5, 0.3, 500) / 0.05) * 0.05
+prova("passo", abs(lab.passo_quantizzazione(dati)[0] - 0.05) < 1e-6)
+prova("passo alterato", abs(lab.passo_quantizzazione(dati * 2)[0] - 0.05) > 0.01)
+t = np.linspace(0, 100, 400)
+y = 1.4 + 2 * np.exp(-t / 8) + 0.001 * t
+y += np.random.default_rng(2).normal(0, 0.002, len(t))
+yi, es, sy = lab.fit_asintoto(t, y)
+prova("asintoto", abs(yi - 1.4) < 0.01 and es < 0.01 and sy < 0.01)
+prova("asintoto alterato", abs(lab.fit_asintoto(t, y + 0.5)[0] - 1.4) > 0.4)
+prova("latex", lab.righe_latex([1, 2], ([3.14159, 2.0], [0.012, 0.5]))[0] == r"$1$ & $3.142 \pm 0.012$ \\")
+
 print(f"{sum(esiti)}/{len(esiti)} prove riuscite")
 sys.exit(not all(esiti))
