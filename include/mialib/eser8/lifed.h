@@ -92,4 +92,15 @@ static void life_scrivi_frame(const retd_t *g, FILE *fp, const int *valori){
 	fprintf(fp,"\n");
 }
 
+/* rumore: inverte ogni cella con probabilita' prob (es. 0.001); restituisce quante ne ha invertite. srand48(seme) prima. */
+static int life_rumore(const retd_t *g, int *stato, double prob){
+	int N=retd_siti(g), n=0;
+	for(int q=0;q<N;q++)
+		if(lrand48()<prob*2147483648.0){
+			stato[q]=!stato[q];
+			n++;
+		}
+	return n;
+}
+
 #endif /* MIALIB_LIFED_H */

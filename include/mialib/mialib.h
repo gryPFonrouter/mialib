@@ -43,6 +43,7 @@
 #include "eser7/cluster.h"
 #include "eser7/incrementale.h"
 #include "eser8/lifed.h"
+#include "eser8/lifebit.h"
 #include "base/benchmark.h"
 #ifndef MIALIB_NO_TERMINALE   /* definire per escludere terminale.h (input, Ctrl+C, sleep) */
 #include "base/terminale.h"

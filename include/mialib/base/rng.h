@@ -63,4 +63,14 @@ static inline void rimescola(uint32_t *order, int n, uint64_t se) {
 	}
 }
 
+// xorshift64* (dal mio cercatore di glider): stato su 64 bit, mai zero
+static inline uint64_t xorshift64star(uint64_t *stato) {
+	uint64_t x = *stato ? *stato : 0x9E3779B97F4A7C15ULL;
+	x ^= x >> 12;
+	x ^= x << 25;
+	x ^= x >> 27;
+	*stato = x;
+	return x * 2685821657736338717ULL;
+}
+
 #endif /* MIALIB_RNG_H */
