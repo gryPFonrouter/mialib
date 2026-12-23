@@ -425,6 +425,46 @@ static void alg_union_find(const uint8_t *g, ws_t *w, risultato_t *res) {
 	}
 }
 
+/* tempi dei tre algoritmi per L = 16, 32, 64, ... <= Lmax, sullo stesso reticolo.
+ * Restituisce 1 se i tre danno sempre lo stesso risultato, 0 se no o se manca memoria. */
+static int benchmark_percolazione(double p_occ, uint32_t Lmax) {
+	const algoritmo_fn alg[3] = { alg_burning_bfs, alg_4puntatori, alg_union_find };
+	int uguali = 1;
+	printf("%8s %14s %14s %14s\n", "L", "burning [s]", "4puntatori [s]", "union-find [s]");
+	for (uint32_t L = 16; L <= Lmax; L *= 2) {
+		const size_t N = (size_t)L * L;
+		uint8_t *g = malloc(N);
+		ws_t w;
+		risultato_t r[3];
+		int ok = g != NULL && ws_alloca(&w, L);
+		if (!ok) { free(g); return 0; }
+		rng_t rng;
+		rng_inizializza(&rng, L);
+		genera_reticolo(g, L, p_occ, &rng);
+		int rip = (int)(4000000 / N) + 1;
+		printf("%8u", (unsigned)L);
+		for (int a = 0; a < 3; a++) {
+			if (!ris_alloca(&r[a], N)) uguali = ok = 0;
+			if (!ok) continue;
+			clock_t t0 = clock();
+			for (int i = 0; i < rip; i++) {
+				ris_azzera(&r[a]);
+				alg[a](g, &w, &r[a]);
+			}
+			printf(" %14.3e", (double)(clock() - t0) / CLOCKS_PER_SEC / rip);
+			if (a > 0 && (r[a].n_cluster != r[0].n_cluster || r[a].max_cluster != r[0].max_cluster ||
+					r[a].percola != r[0].percola || memcmp(r[a].ns, r[0].ns, (N + 1) * sizeof(*r[0].ns)) != 0))
+				uguali = 0;
+		}
+		printf("\n");
+		if (ok) for (int a = 0; a < 3; a++) ris_libera(&r[a]);
+		ws_libera(&w);
+		free(g);
+		if (!ok) return 0;
+	}
+	return uguali;
+}
+
 #endif /* MIALIB_PERCOLAZIONE */
 
 #endif /* MIALIB_PERCOLAZIONE_H */

@@ -5,5 +5,6 @@ from .._util import riesporta
 from . import percolazione
 from . import grafici
 from . import animazioni
+from . import fss
 
-riesporta(globals(), percolazione, grafici, animazioni)
+riesporta(globals(), percolazione, grafici, animazioni, fss)

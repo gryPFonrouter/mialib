@@ -41,6 +41,7 @@
 #include "eser5/casuale.h"
 #include "eser6/gas.h"
 #include "eser7/cluster.h"
+#include "eser7/incrementale.h"
 #include "eser8/lifed.h"
 #include "base/benchmark.h"
 #ifndef MIALIB_NO_TERMINALE   /* definire per escludere terminale.h (input, Ctrl+C, sleep) */
