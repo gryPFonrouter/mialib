@@ -34,6 +34,7 @@
 #include "base/vettori.h"
 #include "base/fourier.h"
 #include "base/testo.h"
+#include "base/cartella.h"
 #include "eser2/numeri.h"
 #include "eser3/integratori.h"
 #include "eser3/oscillatori.h"

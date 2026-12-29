@@ -75,9 +75,23 @@ def riepilogo_cluster(conf, nome="cluster"):
     return len(ids), taglie.tolist(), percolanti
 
 
-def anima_cluster(file="cluster.txt", pausa=0.1, mostra=True):
+def anima_cluster(file="cluster.txt", pausa=0.1, mostra=True, salva="configurazioni.png"):
     """mostra (frame per frame) i cluster del file: colori casuali, percolanti in rosso, etichette e griglia se L<=20.
-    Stampa il riepilogo dell'ultimo frame e salva configurazioni.png. Restituisce la figura"""
+    file puo' essere anche una lista di file: un riquadro per ciascuno, affiancati.
+    Stampa il riepilogo dell'ultimo frame e salva la figura in `salva` (None = non salvare). Restituisce la figura"""
+    files = [file] if isinstance(file, (str, bytes)) or hasattr(file, "__fspath__") else list(file)
+    fig, axs = plt.subplots(1, len(files), figsize=(4.6 * len(files), 5.0), squeeze=False)
+    for ax, nome in zip(axs[0], files):
+        _anima_riquadro(ax, nome, pausa, mostra)
+    fig.tight_layout()
+    if salva:
+        fig.savefig(salva, dpi=150)
+    if mostra:
+        plt.show()
+    return fig
+
+
+def _anima_riquadro(ax, file, pausa, mostra):
     t0 = time.perf_counter()
     frames, (p, Pperc, chi) = carica_cluster(file)
     n_frames, L = frames.shape[0], frames.shape[1]
@@ -86,7 +100,6 @@ def anima_cluster(file="cluster.txt", pausa=0.1, mostra=True):
     colori[:, 0] *= 0.5
     t1 = time.perf_counter()
     print(f"T = {t1 - t0:.3f} s")
-    fig, ax = plt.subplots(figsize=(4.6, 5.0))
     t2 = time.perf_counter()
     for t in range(n_frames):
         conf = frames[t]
@@ -121,8 +134,3 @@ def anima_cluster(file="cluster.txt", pausa=0.1, mostra=True):
         print(f"(frame:{t + 1}) t = {t3 - t0:.3f} dt = {t3 - t2:.3f} s \n frame/s = {(t + 1) / max(t3 - t1, 1e-9):.3f}")
         t2 = time.perf_counter()
     riepilogo_cluster(frames[-1], file)
-    fig.tight_layout()
-    fig.savefig("configurazioni.png", dpi=150)
-    if mostra:
-        plt.show()
-    return fig

@@ -79,6 +79,8 @@ Note C su sistemi senza segnali (WASI/a-Shell): `<signal.h>` non viene incluso e
 | `eser6` | `gas`: gas reticolare a esclusione (`passo_gas`, potenziali, campo) | `animazioni`: `carica_gasret`, `anima_gas` |
 | `eser7` | `cluster` (etichette, dimensioni, spanning, S), `percolazione` (`nu_teorico`, `pc_teorico`, fit; con `MIALIB_PERCOLAZIONE` i tre algoritmi 2D) | `percolazione` (`nelder_mead`, `dispersione_collapse_*`), `grafici` (`grafico_S_pc`), `animazioni` (cluster) |
 | `eser8` | `lifed` (Life in D dimensioni), `reticolo` (solo con `MIALIB_RETICOLO`: `pr`, `init_grid`, ...) | `animazioni`: Life 2D/3D, `life.bin`, GIF |
+| `testo` (**nuovo**) | `testo` (solo con la libreria C `base/testo.h`): `genera_testo`, `addestra_testo` | `markov`, `rnn_caratteri` |
+| `immagini` (**nuovo**) | | `misure` (solo Python) |
 | `termo` (PP4, PP5) | | `errori` (`stampa`, `cifre`, `fit`, `fit_cost`, `grafico_residui`; richiede `my_lib_santanastasio.py`), `termo` (`leggi`, `leggi4`, `modello`, `propaga`, `serie_sintetica`, file) |
 | `pixel` | | `pixel` (pixel art, serve opencv), `numerica` (`project_3d_to_2d`, `gelu`, `sigmoid`, ...) |
 
@@ -185,16 +187,36 @@ base, err, contributi = m.propaga(val, sig)    # valori, sigma, frazione di vari
 
 Ogni argomento di ogni funzione è spiegato nel **formulario** (`formulario.md`).
 
+## 3b. Funzioni aggiunte nella versione 0.4.0
+
+| Dove | Funzioni | Cosa fanno |
+|---|---|---|
+| C `eser7/incrementale.h` | `percolazione_incrementale(D,L[,semi[,k[,file]]])`, `distribuzione_ns(D,L,p)`, `benchmark_percolazione(p,Lmax)` | occupazione sito per sito in D dimensioni, n_s, confronto dei tre algoritmi |
+| Py `eser7` | `analisi_fss`, `fit_tau`, `bootstrap_collapse` | finite-size scaling. `pc_fit.txt` lo componi tu: una riga per ogni L, colonne `L pc_sem err_pc [pc_m S_maxm Sm_max P_inf M_inf]` |
+| Py `termo` | `combina`, `monte_carlo`, `fmt`, `passo_quantizzazione`, `fit_asintoto`, `righe_latex` | strumenti di laboratorio (non richiedono la libreria del corso) |
+| C `eser8` | tutti i 18 modi di `init_grid`, `lifebit.h` (`life_bit_passo`, `life_bit_hash`, ...), `life_rumore`, `xorshift64star` | Life |
+| C `base/testo.h`, Py `testo` | `genera_testo`; Py anche `genera_latex`, `genera_relazione`, `segnaposto_numeri_latex`, `RNNCaratteri` | generatori di testo |
+| Py `immagini` | `misura_immagine`, `entropia`, `nitidezza`, `densita_bordi`, `istogrammi_rgb`, `colori_dominanti`, `classifica_colori_percettivi`, `estrai_hog`, `estrai_hsv_spaziale` | misure su immagini |
+| C `base` | `fourier_picco`, `crea_cartella`, `OPERAZIONE_VETTORIALE` | picco di Fourier, cartelle, operazioni componente per componente |
+| C `eser4` | campo `raggio`, `distanze_n`, `collisioni_n` | raggio d'interazione e incontri ravvicinati |
+| Py `eser7` | `anima_cluster([file1, file2], salva=...)` | più file affiancati |
+
+Da sapere:
+
+- `genera_testo` in LaTeX: nel tuo programma C, scartando una `}` non permessa, poteva uscire un carattere mai visto (per esempio `~`). Nella libreria è corretto.
+- `estrai_hog`: con la formula originale i bordi orizzontali contano solo 0.5 (si dividono tra due classi). L'ho lasciata com'era.
+- `ncorpi_t` ha un campo in più, `raggio` (0 = tutte le coppie si attraggono). Chi lo inizializza elencando i valori in ordine aggiunge uno `0` in fondo.
+
 ## 4. Cosa NON ho portato nelle librerie (e dove sta)
 
 Sono programmi interi o blocchi lunghi, non funzioni riusabili. Restano nei documenti originali del progetto.
 
 - **Percolazione completa** (`cluster_eser7*.c`, ~600 righe di union-find con puntatori e bounding-box): nella libreria c'è solo la parte riusabile (fit, valori teorici, `rimescola`, i tre algoritmi 2D).
 - **Analisi di percolazione** (`gp.py`): grafici e bootstrap restano nello script. Nella libreria ci sono `nelder_mead` e le due funzioni di collasso.
-- **Rete neurale delle immagini** (`pixel/analizzatore.py`, `token.py`, ~2000 righe) e **`motore_neurale.c`**: nella libreria solo le funzioni numpy generiche.
-- **Ricerca di glider gun 3D** (`smart_search_gun_3d.c`, bitset B5/S45), **`glidergun.h`**, **Markov / LaTeX / RNN** (`generatore.c`, `latex_gen.*`): programmi specifici.
-- **Le altre `init_*` del Life** (caleidoscopi, toro, elica, glider 3D, collisione, methuselah, oscillatore, batteria di glider; modi 1, 5, 6, 9–17 di `init_grid.h`).
-- **Parti ancora non portate degli eser**: `glidergun.h` (dati iniziali specifici), `motore_neurale.c`, LLM/Markov/RNN, variante del documento 20 dell'oscillatore forzato (possibili errori di battitura nelle energie).
+- **Rete neurale delle immagini** (`pixel/analizzatore.py`, ~2000 righe) e **`motore_neurale.c`**: portate solo le funzioni di misura (`mialib.immagini`) e le funzioni numpy generiche; vocabolario e classificatore restano nel programma.
+- **Ricerca di glider gun 3D** (`smart_search_gun_3d.c`) e **`glidergun.h`**: programmi specifici.
+- **Generatore di relazioni**: il frontespizio con i nomi del gruppo non è nella libreria; lo passi tu a `genera_relazione`.
+- **Variante del documento 20** dell'oscillatore forzato (possibili errori di battitura nelle energie).
 - **Esempi didattici** (intro Python, `cin/cout`, `input_testo.py`).
 
 ## 5. Fusioni e generalizzazioni
@@ -255,3 +277,5 @@ Pixel art provato su un'immagine casuale (solo controllo di forma e numero di co
 **Non verificati:** i grafici e le animazioni *guardati dal vivo* in una finestra (provati solo senza schermo, e ho guardato alcune immagini salvate), `main_pixel`, `mostra_risultati`, `chiedi_impostazioni` (interattivi), `lin_fit`/`fit` con `plot=True` (solo importati, grafici non guardati), `ask_*` (interattivi), `enable_ansi` su Windows.
 
 Compatibilità (versione 0.1.1, provato): `<signal.h>` falso che dà `#error` come su a-Shell: i vecchi header **falliscono**, i nuovi compilano (con e senza `-D_WASI_EMULATED_SIGNAL`); `-std=c99/c11/gnu99 -Wall -Wextra -Wpedantic -Werror` con gcc e clang: 43 su 43; ASan+UBSan 43 su 43; ogni header da solo; `MIALIB_NO_TERMINALE`; ricerca di `my_lib_santanastasio` con file in cartella corrente, variabile d'ambiente (file e cartella), `~/.config/mialib`, `~/Documents`, percorso inesistente (avviso), file difettoso (avviso); `test_mialib.py` 42 su 42. **Provato dall'utente**: a-Shell su iPad (programma di prova con `media`). **Non provati**: Windows, macOS, Termux.
+
+Versione 0.4.0 (provato, gcc con ASan + UBSan e `-Werror`; test C anche con `make test` con gcc e clang): `test_nuove.c` 15 su 15, `test_nuove_life.c` 46 su 46, `test_nuove_testo.c` 5 su 5, `test_nuove_varie.c` 12 su 12, `test_mialib.c` 51 su 51, `test_eser.c` 115 su 115, `test_nuove.py` 21 su 21, `test_nuove_testo.py` 23 su 23, `test_mialib.py` 53 su 53 e `test_eser.py` 37 su 37 (con un'imitazione della libreria del corso). Non provati: Windows, macOS, Termux, a-Shell, finestre dal vivo.

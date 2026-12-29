@@ -27,6 +27,7 @@ typedef struct {
 	double T;         /* tempo finale */
 	int ogni;         /* scrive su file ogni "ogni" passi (p negli originali) */
 	double dcoll;     /* sotto questa distanza stampa "collision!", 0 = mai (d negli originali) */
+	double raggio;    /* le coppie piu' lontane non si attraggono, 0 = si attraggono sempre */
 } ncorpi_t;
 
 // distanza tra i corpi i e j (stampa "collision!" se sotto s->dcoll)
@@ -46,11 +47,45 @@ static void acc_n(const ncorpi_t *s, double *C, const double *x){
 		for(int q=0;q<s->dim;q++){
 			C[i*s->dim+q]=0;
 			for(int j=0;j<s->nc;j++){
-				if (i != j)
-					C[i*s->dim+q]-=s->mass[j]*s->G*(x[i*s->dim+q]-x[j*s->dim+q])/pow(R_n(s,x,i,j),3);
+				if (i != j){
+					double r=R_n(s,x,i,j);
+					if(s->raggio<=0 || r<s->raggio)
+						C[i*s->dim+q]-=s->mass[j]*s->G*(x[i*s->dim+q]-x[j*s->dim+q])/pow(r,3);
+				}
 			}
 		}
 	}
+}
+
+// distanze di tutte le coppie: r[i*(i-1)/2+j] con j<i (nc*(nc-1)/2 elementi)
+static void distanze_n(const ncorpi_t *s, double *r, const double *x){
+	for(int i=0;i<s->nc;i++)
+		for(int j=0;j<i;j++){
+			double r2=0;
+			for(int q=0;q<s->dim;q++)
+				r2+=pow(x[i*s->dim+q]-x[j*s->dim+q],2);
+			r[i*(i-1)/2+j]=sqrt(r2);
+		}
+}
+
+// incontri ravvicinati (funzione C dei programmi): finche' una coppia e' sotto s->dcoll ricorda in h la distanza minima;
+// quando si riallontana stampa "collision! r_min=..." e azzera. h (nc*(nc-1)/2) va azzerato all'inizio; r viene da distanze_n.
+// Restituisce quanti incontri si sono chiusi in questa chiamata.
+static int collisioni_n(const ncorpi_t *s, double *h, double t, const double *r){
+	int c=0;
+	for(int i=0;i<s->nc;i++)
+		for(int j=0;j<i;j++){
+			int ij=i*(i-1)/2+j;
+			if(r[ij]>s->dcoll){
+				if(h[ij]!=0){
+					printf("collision! r_min=%lf tra %d e %d al t=%lf\n",h[ij],j,i,t);
+					c++;
+				}
+				h[ij]=0;
+			}else
+				h[ij]=r[ij]>h[ij]&&h[ij]!=0?h[ij]:r[ij];
+		}
+	return c;
 }
 
 // energia totale (cinetica + potenziale gravitazionale); K (O elementi) riceve l'energia cinetica di ogni corpo, puo' essere NULL

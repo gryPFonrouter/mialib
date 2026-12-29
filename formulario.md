@@ -1695,3 +1695,148 @@ soglia_otsu(mappa)   barra(pct, w=18)
 **Cosa fa:** Soglia di Otsu; barra testuale di avanzamento.
 
 
+# PARTE N - funzioni aggiunte nella versione 0.4.0
+
+## 36. Percolazione incrementale (eser7/incrementale.h)
+
+```
+perc_t percolazione_incrementale(int D, int L[, int semi[, int k[, const char *file]]])
+```
+| Posto | Cosa inserire |
+|---|---|
+| `D` | dimensioni del reticolo |
+| `L` | lato |
+| `semi` | quante ripetizioni (100) |
+| `k` | bordo: 0 periodico, 1 chiuso (1) |
+| `file` | dove scrivere le colonne p, S, P_inf, R ("pc.txt") |
+
+**Cosa fa:** occupa i siti uno alla volta e restituisce `S_maxm`, `Sm_max`, `pc_sem`, `pc_m`, `ok`.
+
+**Esempio:** `perc_t r = percolazione_incrementale(2, 64);`
+
+```
+int distribuzione_ns(int D, int L, double p)
+```
+**Cosa inserire:** dimensioni, lato, probabilità di occupazione. **Cosa fa:** scrive `ns_pc.txt` (s, n_s, errore; classi logaritmiche).
+
+```
+int benchmark_percolazione(double p, int Lmax)      /* con #define MIALIB_PERCOLAZIONE */
+```
+**Cosa inserire:** p e lato massimo. **Cosa fa:** misura i tre algoritmi per L = 16, 32, ... e restituisce 1 se danno lo stesso risultato.
+
+## 37. Finite-size scaling (Python, eser7)
+
+```
+analisi_fss(file="pc_fit.txt", D=2, nu=None, mostra=True)
+```
+| Posto | Cosa inserire |
+|---|---|
+| `file` | una riga per L: `L pc_sem err_pc [pc_m S_maxm Sm_max P_inf M_inf]` (lo componi tu) |
+| `D` | dimensioni |
+| `nu` | esponente nu; `None` = valore teorico |
+
+**Cosa fa:** stima pc infinito, gamma/nu, beta/nu e df, con gli errori.
+
+```
+fit_tau(file="ns_pc.txt", smin=5.0, smax=500.0, mostra=True)   -> (tau, errore)
+bootstrap_collapse(curve, pc, nu, gnu, n=200, seme=42)
+```
+**Cosa inserire:** `fit_tau`: il file di n_s e l'intervallo di s. `bootstrap_collapse`: le curve, pc, nu, gamma/nu, numero di ricampionamenti. **Cosa fanno:** esponente di Fisher; incertezza del data collapse.
+
+## 38. Laboratorio (Python, termo)
+
+| Funzione | Cosa inserire | Cosa fa |
+|---|---|---|
+| `combina(val, sig)` | valori e incertezze | media pesata: `(media, errore, chi2, ndof, p)` |
+| `monte_carlo(f, val, sig, N=100000, seme=12345)` | funzione, valori, incertezze (liste o dizionari) | `(media, deviazione)` di f |
+| `fmt(val, sig, cifre=2)` | valore e incertezza | testo "v ± s" |
+| `passo_quantizzazione(dati)` | le letture | `(passo, passo/√12)` |
+| `fit_asintoto(t, y, frazioni=(0.5,0.75,1.0))` | tempi e valori | `(y_inf, errore statistico, errore sistematico)` |
+| `righe_latex(col1, col2, ..., cifre=2)` | una colonna per argomento | righe di una tabella LaTeX |
+
+**Esempio:** `combina([3.1, 3.2], [0.1, 0.1])`
+
+## 39. Life (eser8)
+
+| Funzione | Cosa inserire | Cosa fa |
+|---|---|---|
+| `init_grid(Q, mode[, param])` | griglia, numero del modo (0-17) | configurazione iniziale (ora ci sono tutti i modi) |
+| `life_bit_set(g, riga, x)`, `life_bit_get(g, riga, x)` | riga (= y + z·L + ...) e colonna x | scrive / legge una cella |
+| `life_bit_passo(g, nuova, D, L[, periodico[, n1,n2,s1,s2]])` | griglia attuale e nuova, D ≤ 5, L ≤ 64 | un passo; restituisce le celle vive |
+| `life_bit_hash(g, D, L)` | griglia | impronta che non cambia con le traslazioni |
+| `life_bit_rumore(g, righe, L, prob, rng)` | `righe = life_bit_righe(D,L)` | cambia celle a caso |
+| `life_rumore(g, stato, prob)` | `retd_t`, stato | lo stesso per `lifed.h` |
+| `xorshift64star(&stato)` | stato `uint64_t` diverso da 0 | numero casuale a 64 bit |
+
+## 40. Testo
+
+```
+char *genera_testo(const char *file, const char *inizio[, int n[, int ordine]])      /* C; poi free */
+genera_testo(sorgente, inizio="", n=None, ordine=None, seme=None)                    # Python
+```
+| Posto | Cosa inserire |
+|---|---|
+| `file` / `sorgente` | file da cui imparare (in Python anche il testo stesso) |
+| `inizio` | testo di partenza |
+| `n` | caratteri da generare (400; 1800 per LaTeX) |
+| `ordine` | lunghezza massima del contesto (10) |
+
+**Cosa fa:** continua il testo con una catena di Markov sui caratteri. In C per la casualità chiamare `srand`.
+
+**Esempio:** `char *t = genera_testo("dati.txt", "Nel mezzo ");`
+
+| Funzione | Cosa inserire | Cosa fa |
+|---|---|---|
+| `addestra_testo(file, ordine)`, `genera_da_modello(m, inizio, n)`, `libera_testo(m)` (C) | come sopra | per generare più volte dallo stesso file |
+| `segnaposto_numeri_latex(testo)` | testo LaTeX | sostituisce i numeri con `\ph{...}` |
+| `genera_latex(sorgente, inizio, max_tokens=360, temperatura=0.65, ordine=4, seme=None)` | file `.tex` e inizio | continua in LaTeX |
+| `genera_relazione(sorgente, sezioni, file="nuova_relazione.tex", frontespizio="", temperatura=0.65, seme=None)` | `sezioni` = lista di `(titolo, incipit[, max_tokens])` | scrive un documento nuovo |
+| `RNNCaratteri(sorgente="dati.txt", hidden_size=128, seq_length=32, learning_rate=0.1, seme=42)` | testo di addestramento | rete; poi `.addestra(n_steps=4000, stampa=800)` e `.generate(prompt, length=250, temperature=0.8)` |
+
+## 41. Immagini (Python)
+
+`img` = nome del file, immagine PIL o array numpy.
+
+| Funzione | Cosa fa |
+|---|---|
+| `misura_immagine(img, lato=512)` | tutte le misure in un dizionario |
+| `entropia(img)` | entropia dei grigi (0-8 bit) |
+| `nitidezza(img)` | varianza del laplaciano × 10000 |
+| `densita_bordi(img, soglia=0.09)` | % di pixel di bordo |
+| `istogrammi_rgb(img)` | array 3 × 256 |
+| `saturazione(img)`, `grigio(img)` | mappe per pixel |
+| `colori_dominanti(img, n=12)` | colori principali con percentuale |
+| `classifica_colori_percettivi(img)` | frazione per ognuno dei 12 `NOMI_COLORI` |
+| `estrai_hog(img)` | 576 numeri di forma e quote delle direzioni |
+| `estrai_hsv_spaziale(img)` | 256 numeri di colore su griglia 4×4 |
+
+**Esempio:** `m.misura_immagine("foto.jpg")["nitidezza"]`
+
+## 42. Piccole funzioni (C) e cluster
+
+```
+double fourier_picco(const double *f, int n[, double a[, double b[, double dk]]])
+```
+**Cosa inserire:** n campioni; intervallo di k (0, n/2) e passo (0.001). **Cosa fa:** restituisce il k con il modulo più grande.
+
+```
+int crea_cartella(const char *cartella)
+```
+**Cosa inserire:** il nome. **Cosa fa:** la crea; 1 se ora esiste, 0 se non si può.
+
+```
+OPERAZIONE_VETTORIALE(out, ai, bi, operazione[, n])
+```
+**Cosa inserire:** risultato, due vettori, espressione in `a` e `b` (indice `i`), `n` solo con i puntatori. **Esempio:** `OPERAZIONE_VETTORIALE(r, x, v, a + b * k);`
+
+```
+void distanze_n(const ncorpi_t *s, double *r, const double *x)
+int  collisioni_n(const ncorpi_t *s, double *h, double t, const double *r)
+```
+**Cosa inserire:** parametri, `r` e `h` di `nc*(nc-1)/2` elementi (`h` azzerato), tempo, posizioni. **Cosa fanno:** distanze di tutte le coppie; stampa `r_min` quando una coppia esce da `dcoll`. Il campo `s.raggio` limita l'attrazione alle coppie più vicine (0 = tutte).
+
+```
+anima_cluster(file="cluster.txt", pausa=0.1, mostra=True, salva="configurazioni.png")   # Python
+```
+**Cosa inserire:** un file o una lista di file. **Cosa fa:** li anima affiancati e salva l'ultima figura.
+

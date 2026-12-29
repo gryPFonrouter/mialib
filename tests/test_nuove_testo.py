@@ -72,5 +72,12 @@ mis = m.misura_immagine("due.png")
 prova("misure", mis["r_media"] > mis["b_media"] > 0 and mis["g_media"] == 0)
 prova("simmetria", m.misura_immagine(np.dstack([np.tile(np.r_[0:32, 31:-1:-1] / 31, (64, 1))] * 3))["sim_orizz"] > 0.99)
 
+# ---- animazione da piu' file
+np.savetxt("c1.txt", [[1, 1], [0, 0]], fmt="%d")
+np.savetxt("c2.txt", [[0, 2], [0, 2]], fmt="%d")
+fig = m.anima_cluster(["c1.txt", "c2.txt"], pausa=0, mostra=False, salva="due_cluster.png")
+prova("due riquadri", len(fig.axes) == 2 and os.path.isfile("due_cluster.png"))
+prova("un riquadro", len(m.anima_cluster("c1.txt", mostra=False, salva=None).axes) == 1)
+
 print(f"{sum(esiti)}/{len(esiti)}")
 sys.exit(not all(esiti))

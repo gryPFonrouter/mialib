@@ -123,7 +123,7 @@ static void gruppo_benchmark(void) {
 static void gruppo_nbody(void) {
 	/* due corpi, G=1: a = M_j/r^2 verso l'altro */
 	double M2[2] = {2, 3};
-	ncorpi_t s2 = {2, 2, M2, 1.0, 0.001, 1.0, 1, 0};
+	ncorpi_t s2 = {2, 2, M2, 1.0, 0.001, 1.0, 1, 0, 0};
 	double x2[4] = {0, 0, 2, 0}, C2[4], K2[2];
 	acc_n(&s2, C2, x2);
 	controllo("acc_n: corpo 0 verso il corpo 1 = 3/4", C2[0], 0.75, 1e-12);
@@ -137,7 +137,7 @@ static void gruppo_nbody(void) {
 	controllo("en_n: cinetica del corpo 1 = 6", K2[1], 6, 1e-12);
 	/* tre corpi uguali in 3D: somma delle forze nulla */
 	double M3[3] = {1, 2, 3};
-	ncorpi_t s3 = {3, 3, M3, 1.0, 0.001, 1.0, 1, 0};
+	ncorpi_t s3 = {3, 3, M3, 1.0, 0.001, 1.0, 1, 0, 0};
 	double x3[9] = {0, 0, 0, 1, 0.5, 0, -0.3, 2, 1}, C3[9];
 	acc_n(&s3, C3, x3);
 	double sx = 0, sy = 0, sz = 0;
@@ -150,7 +150,7 @@ static void gruppo_nbody(void) {
 	const char *nomi[4] = {"/tmp/mialib_ec.txt", "/tmp/mialib_e.txt", "/tmp/mialib_ver.txt", "/tmp/mialib_rk4.txt"};
 	double errpos[4], errE[4];
 	for (int m = 0; m < 4; m++) {
-		ncorpi_t sc = {2, 2, Mc, 1.0, passo, Tfin, 1, 0};
+		ncorpi_t sc = {2, 2, Mc, 1.0, passo, Tfin, 1, 0, 0};
 		double x[4] = {0, 0, 1, 0}, v[4] = {0, 0, 0, 1};
 		if (m == 0) EC_n(&sc, 0, x, v, nomi[m]);
 		if (m == 1) E_n(&sc, 0, x, v, nomi[m]);
@@ -181,7 +181,7 @@ static void gruppo_nbody(void) {
 	for (int m = 0; m < 4; m++) remove(nomi[m]);
 	/* scrive ogni ogni=100 passi */
 	{
-		ncorpi_t sc = {2, 2, Mc, 1.0, passo, Tfin, 100, 0};
+		ncorpi_t sc = {2, 2, Mc, 1.0, passo, Tfin, 100, 0, 0};
 		double x[4] = {0, 0, 1, 0}, v[4] = {0, 0, 0, 1};
 		RK4_n(&sc, 0, x, v, "/tmp/mialib_rk4b.txt");
 		f = fopen("/tmp/mialib_rk4b.txt", "r"); righe = 0;
@@ -192,7 +192,7 @@ static void gruppo_nbody(void) {
 	}
 	/* senza nome il file si chiama come lo legge mialib.grafici: cromer.txt, eulero.txt, verlet.txt, RK4.txt */
 	{
-		ncorpi_t sc = {2, 2, Mc, 1.0, passo, 1.0, 10, 0};
+		ncorpi_t sc = {2, 2, Mc, 1.0, passo, 1.0, 10, 0, 0};
 		double xa[4] = {0, 0, 1, 0}, va[4] = {0, 0, 0, 1}, xb[4] = {0, 0, 1, 0}, vb[4] = {0, 0, 0, 1};
 		RK4_n(&sc, 0, xa, va, "/tmp/mialib_cmp.txt");
 		RK4_n(&sc, 0, xb, vb);
