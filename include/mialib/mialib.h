@@ -2,7 +2,7 @@
  * mialib.h - libreria C (header-only) con le mie funzioni. Header "ombrello": include tutte le parti.
  *
  * Le parti sono ordinate in cartelle come i miei programmi:
- *   base/    comune piattaforma array vettori fourier rng benchmark terminale life
+ *   base/    comune piattaforma array vettori fourier testo rng benchmark terminale life
  *   eser2/   numeri
  *   eser3/   integratori oscillatori
  *   eser4/   nbody
@@ -33,6 +33,7 @@
 #include "base/array.h"
 #include "base/vettori.h"
 #include "base/fourier.h"
+#include "base/testo.h"
 #include "eser2/numeri.h"
 #include "eser3/integratori.h"
 #include "eser3/oscillatori.h"

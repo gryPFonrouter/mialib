@@ -11,6 +11,8 @@ mialib - le mie funzioni, ordinate in cartelle come i miei programmi.
   mialib.eser8     Game of Life 2D/3D (animazioni, GIF)
   mialib.termo     errori e fit (PP4: richiede my_lib_santanastasio.py), termodinamica del ciclo (PP5)
   mialib.pixel     pixel art (richiede opencv), proiezione 3D, gelu, sigmoid, ecc.
+  mialib.testo     generatori di testo (Markov, LaTeX, rete ricorrente)
+  mialib.immagini  entropia, nitidezza, bordi, istogrammi, colori dominanti, HOG
 
 Non serve scrivere nessuna cartella:  `import mialib as m`  e poi  m.propaga(...), m.step(...), m.grafico_orbite(...)
 I vecchi nomi continuano a funzionare:  `from mialib.termo import propaga`, `from mialib.grafici import grafico_orbite`,
@@ -21,7 +23,7 @@ Guida all'uso: guida.md
 import sys as _sys
 import types as _types
 
-from . import base, eser1, eser3, eser4, eser5, eser6, eser7, eser8, termo, pixel
+from . import base, eser1, eser3, eser4, eser5, eser6, eser7, eser8, termo, pixel, testo, immagini
 from .base import *
 from .eser1 import *
 from .eser3 import *
@@ -32,6 +34,8 @@ from .eser7 import *
 from .eser8 import *
 from .termo import *
 from .pixel import *
+from .testo import *
+from .immagini import *
 
 
 def _alias(nome, *moduli):
